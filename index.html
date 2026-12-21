@@ -393,7 +393,7 @@
     const sound = {
       ctx: null,
       muted: false,
-      bgmEnabled: false,
+      bgmEnabled: true,
       bgmMood: 'lobby', // 'lobby' (cozy magical waltz) | 'question' (upbeat quiz pulse)
       bgmInterval: null,
       bgmStep: 0,
@@ -403,7 +403,9 @@
       loadedAudioUrl: '',
       sharedBgmUrl: '',
       autoBgmReady: false,
-      shareBgmToPlayers: false,
+      shareBgmToPlayers: true,
+      hasUserInteracted: false,
+      autoPlayArmed: false,
 
       init() {
         try {
@@ -414,16 +416,51 @@
           if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
         } catch (e) {}
       },
+      armAutoplay() {
+        if (this.autoPlayArmed) return;
+        this.autoPlayArmed = true;
+
+        const unlock = (ev) => {
+          this.hasUserInteracted = true;
+          this.init();
+          ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(evt => {
+            document.removeEventListener(evt, unlock, true);
+          });
+          const target = ev && ev.target;
+          if (target && target.closest && (target.closest('#mute-btn') || target.closest('#bgm-toggle-btn'))) {
+            return;
+          }
+          if (this.bgmEnabled && !this.muted) {
+            this.startBgmLoop();
+          }
+        };
+
+        ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(evt => {
+          document.addEventListener(evt, unlock, { capture: true, passive: true });
+        });
+
+        this.tryAutoStart();
+      },
+      tryAutoStart() {
+        if (!this.bgmEnabled || this.muted) return;
+        if (this.customAudio) {
+          this.customAudio.volume = this.bgmVolume;
+          const p = this.customAudio.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } else if (this.hasUserInteracted) {
+          this.startBgmLoop();
+        }
+      },
       toggleMute() {
         this.muted = !this.muted;
         const btn = document.getElementById('mute-btn');
         if (btn) btn.textContent = this.muted ? '🔇' : '🔊';
         if (this.muted) {
-          if (this.customAudio) this.customAudio.pause();
+          this.stopBgmLoop();
         } else {
           this.chime();
-          if (this.bgmEnabled && this.customAudio) {
-            this.customAudio.play().catch(() => {});
+          if (this.bgmEnabled) {
+            this.startBgmLoop();
           }
         }
       },
@@ -490,7 +527,7 @@
           if (res.ok && !ct.includes('text/html')) {
             this.autoBgmReady = true;
             if (!this.sharedBgmUrl && !this.customAudio) {
-              this.loadAudioFromUrl(DEFAULT_BGM_FILE, 'bgm.mp3 (GitHub/Vercel)', true);
+              this.loadAudioFromUrl(DEFAULT_BGM_FILE, 'bgm.mp3 (GitHub/Vercel)', false);
             }
           }
         } catch (e) {}
@@ -511,14 +548,14 @@
             this.customAudio = null;
             this.customAudioName = '';
             this.loadedAudioUrl = '';
-            if (this.bgmEnabled) this.startBgmLoop();
+            if (this.bgmEnabled && this.hasUserInteracted) this.startBgmLoop();
             this.updateBgmUI();
           }
         };
         this.customAudio = audio;
         this.loadedAudioUrl = clean;
         this.customAudioName = label || clean.split('/').pop().split('?')[0] || 'Shared BGM';
-        if (!silent && this.bgmEnabled) this.startBgmLoop();
+        if (!silent && this.bgmEnabled && !this.muted) this.tryAutoStart();
         this.updateBgmUI();
       },
       getActiveShareableUrl() {
@@ -538,25 +575,24 @@
       },
       syncFromRoom(roomObj) {
         if (!roomObj) return;
-        const shouldPlay = !!(roomObj.shareBgmToPlayers && roomObj.bgmPlaying);
-        if (shouldPlay) {
-          const targetUrl = (roomObj.bgmUrl || '').trim() || (this.autoBgmReady ? DEFAULT_BGM_FILE : '');
-          if (targetUrl && this.loadedAudioUrl !== targetUrl) {
-            this.loadAudioFromUrl(targetUrl, 'Event BGM', true);
-          } else if (!targetUrl && this.loadedAudioUrl) {
-            this.customAudio = null;
-            this.loadedAudioUrl = '';
-            this.customAudioName = '';
+        // If Host explicitly disabled player BGM (e.g., using main hall speakers), respect it
+        if (roomObj.shareBgmToPlayers === false) {
+          if (this.bgmEnabled) {
+            this.bgmEnabled = false;
+            this.stopBgmLoop();
           }
-          if (!this.bgmEnabled) {
-            this.bgmEnabled = true;
-            this.startBgmLoop();
-          } else if (this.customAudio && this.customAudio.paused && !this.muted) {
-            this.customAudio.play().catch(() => {});
-          }
-        } else if (this.bgmEnabled) {
-          this.bgmEnabled = false;
-          this.stopBgmLoop();
+          return;
+        }
+        const targetUrl = (roomObj.bgmUrl || '').trim() || (this.autoBgmReady ? DEFAULT_BGM_FILE : '');
+        if (targetUrl && this.loadedAudioUrl !== targetUrl) {
+          this.loadAudioFromUrl(targetUrl, 'Event BGM', false);
+        }
+        this.setBgmMood(roomObj.status === 'question' ? 'question' : 'lobby');
+        if (!this.bgmEnabled) {
+          this.bgmEnabled = true;
+          this.tryAutoStart();
+        } else if (this.customAudio && this.customAudio.paused && !this.muted && this.hasUserInteracted) {
+          this.customAudio.play().catch(() => {});
         }
       },
       toggleBgm() {
@@ -1467,6 +1503,9 @@
       // STARTUP
       // -----------------------------------------------------------------------
       async startup() {
+        // Arm automatic BGM playback right away (no Host mode required)
+        sound.armAutoplay();
+
         // Load saved quiz from localStorage if available (ignore outdated 6-Q demo cache)
         try {
           const saved = localStorage.getItem('econ934_saved_quiz');
@@ -1507,9 +1546,10 @@
           }
           if (cfg && cfg.bgmUrl) {
             sound.sharedBgmUrl = cfg.bgmUrl;
-            sound.loadAudioFromUrl(cfg.bgmUrl, 'Shared MP3', true);
+            sound.loadAudioFromUrl(cfg.bgmUrl, 'Shared MP3', false);
           }
         } catch (e) {}
+        sound.tryAutoStart();
         if (this.isHostAuthorized) {
           await this.refreshCloudQuizzes(true);
         }
@@ -1860,10 +1900,8 @@
         this.botTimers.forEach(t => clearTimeout(t));
         this.botTimers = [];
 
-        // Dynamically switch built-in BGM tempo on Host projector
-        if (isHost) {
-          sound.setBgmMood(data.status === 'question' ? 'question' : 'lobby');
-        }
+        // Dynamically switch built-in BGM tempo during question phase
+        sound.setBgmMood(data.status === 'question' ? 'question' : 'lobby');
 
         if (data.status === 'question') {
           const q = data.questions[data.currentQ];
