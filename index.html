@@ -181,8 +181,8 @@
   <!-- Top Navigation Bar -->
   <header class="sticky top-0 z-30 bg-espresso-950/92 backdrop-blur-md border-b border-gold-500/40">
     <div class="max-w-6xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
-      <!-- Brand -->
-      <button onclick="app.confirmGoHome()" class="flex items-center gap-2.5 text-left">
+      <!-- Brand (Tap 5 times on Home to unlock Host Mode) -->
+      <button onclick="app.handleLogoClick()" class="flex items-center gap-2.5 text-left select-none">
         <div class="w-9 h-9 rounded-full wax-seal flex items-center justify-center shrink-0">
           <span class="font-magic font-bold text-xs text-parchment-100">9¾</span>
         </div>
@@ -192,12 +192,26 @@
         </div>
       </button>
 
-      <!-- Right Controls: Status Pill + Language Switcher + Mute -->
+      <!-- Right Controls: Host-Only Status & BGM + Language Switcher + Mute -->
       <div class="flex items-center gap-1.5 sm:gap-2">
         <button id="db-status-pill" onclick="app.openDiagModal()"
-          class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-espresso-800 border border-gold-500/40 text-[11px] font-bold text-parchment-100 hover:bg-espresso-700 transition">
+          class="hidden items-center gap-1.5 px-2.5 py-1 rounded-full bg-espresso-800 border border-gold-500/40 text-[11px] font-bold text-parchment-100 hover:bg-espresso-700 transition">
           <span id="db-status-text">⏳ Checking...</span>
         </button>
+
+        <!-- Host BGM Controls (Hidden from Players so 50 phones stay quiet) -->
+        <div id="bgm-controls" class="hidden items-center bg-espresso-800 border border-gold-500/40 rounded-full p-0.5 text-[11px] font-bold">
+          <button id="bgm-toggle-btn" onclick="sound.toggleBgm()"
+            class="px-2.5 py-1 rounded-full text-parchment-100 hover:bg-espresso-700 transition"
+            title="เปิด/ปิดเพลงคลอ (BGM)">
+            🎵 BGM: OFF
+          </button>
+          <button onclick="sound.triggerCustomBgmUpload()"
+            class="px-2 py-1 rounded-full text-gold-300 hover:bg-espresso-700 transition border-l border-gold-500/30"
+            title="เลือกไฟล์เพลง MP3 ของตัวเอง">
+            📂
+          </button>
+        </div>
 
         <div id="lang-switcher" class="flex items-center bg-espresso-800 border border-gold-500/40 rounded-full p-0.5 text-[11px] font-bold"></div>
 
@@ -282,66 +296,110 @@
     </div>
   </div>
 
+  <!-- Secret Host Passcode Modal -->
+  <div id="host-pin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="max-w-sm w-full stamp-card p-6 anim-pop space-y-4 text-center">
+      <div class="text-3xl">🔐</div>
+      <div>
+        <h3 class="text-lg font-extrabold text-espresso-900">Station Master Access</h3>
+        <p class="text-xs text-espresso-700 mt-0.5">กรอกรหัสผ่านผู้จัด (Host PIN) เพื่อเข้าสู่โหมดนายสถานี</p>
+      </div>
+      <input id="host-pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="••••"
+        onkeydown="if(event.key==='Enter') app.submitHostPin()"
+        class="w-full px-4 py-3 rounded-xl bg-white border-2 border-parchment-300 focus:border-crimson-600 focus:outline-none text-center font-extrabold text-2xl tracking-[0.3em] text-espresso-900" />
+      <div class="flex justify-end gap-2 pt-1">
+        <button onclick="app.closeHostPinModal()" class="px-4 py-2 rounded-full bg-parchment-200 text-espresso-900 text-sm font-bold hover:bg-parchment-300">ยกเลิก</button>
+        <button onclick="app.submitHostPin()" class="px-6 py-2 rounded-full btn-crimson text-sm font-bold">เข้าสู่โหมด Host</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toast-root" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 items-center w-[92%] max-w-md pointer-events-none"></div>
 
-  <!-- Hidden JSON Import Input -->
+  <!-- Hidden File Inputs (JSON Quiz Import & Custom MP3 BGM) -->
   <input type="file" id="json-import-input" accept=".json" class="hidden" />
+  <input type="file" id="bgm-file-input" accept="audio/*" class="hidden" />
 
   <!-- Standard Non-Module Vanilla JavaScript -->
   <script>
     // =========================================================================
-    // 1. INLINE CUTE VINTAGE SVGs
+    // 0. HOST ACCESS CONFIGURATION (แก้รหัสผ่าน Host ได้ที่นี่)
+    // =========================================================================
+    const HOST_PASSCODE = '9340';
+    const HOST_SECRET_URL_KEY = '934'; // เข้าผ่านลิงก์ ?host=934
+
+    // =========================================================================
+    // 1. CUTE VINTAGE MAGICAL EXPRESS SVGs
     // =========================================================================
     const OWL_SVG = `
-      <svg width="68" height="68" viewBox="0 0 80 80" fill="none" class="anim-float">
-        <ellipse cx="40" cy="46" rx="22" ry="22" fill="#FBF5E6" stroke="#2C1E16" stroke-width="2.5"/>
-        <ellipse cx="40" cy="52" rx="13" ry="11" fill="#FFFDF8"/>
-        <path d="M20 42 C11 48 13 60 22 57 Z" fill="#C89B3C" stroke="#2C1E16" stroke-width="2"/>
-        <path d="M60 42 C69 48 67 60 58 57 Z" fill="#C89B3C" stroke="#2C1E16" stroke-width="2"/>
-        <circle cx="32" cy="36" r="7.5" fill="#FFFDF8" stroke="#2C1E16" stroke-width="2"/>
-        <circle cx="48" cy="36" r="7.5" fill="#FFFDF8" stroke="#2C1E16" stroke-width="2"/>
-        <circle cx="32" cy="36" r="3.5" fill="#2C1E16"/>
-        <circle cx="48" cy="36" r="3.5" fill="#2C1E16"/>
-        <circle cx="33.2" cy="34.5" r="1.2" fill="#FFFDF8"/>
-        <circle cx="49.2" cy="34.5" r="1.2" fill="#FFFDF8"/>
-        <path d="M37 41 L43 41 L40 46 Z" fill="#C89B3C" stroke="#2C1E16" stroke-width="1.5"/>
-        <rect x="31" y="49" width="18" height="12" rx="2" fill="#F3E5C8" stroke="#9B1B26" stroke-width="1.5"/>
-        <circle cx="40" cy="55" r="3" fill="#9B1B26"/>
+      <svg width="78" height="68" viewBox="0 0 80 70" fill="none" class="anim-float">
+        <ellipse cx="40" cy="40" rx="22" ry="20" fill="#FBF5E6" stroke="#4A3327" stroke-width="2.2"/>
+        <ellipse cx="40" cy="45" rx="14" ry="11" fill="#FFFDF8"/>
+        <path d="M22 36 C12 42 14 54 24 52 Z" fill="#C89B3C" stroke="#4A3327" stroke-width="2"/>
+        <path d="M58 36 C68 42 66 54 56 52 Z" fill="#C89B3C" stroke="#4A3327" stroke-width="2"/>
+        <circle cx="32" cy="30" r="7.5" fill="#FFFDF8" stroke="#4A3327" stroke-width="1.8"/>
+        <circle cx="48" cy="30" r="7.5" fill="#FFFDF8" stroke="#4A3327" stroke-width="1.8"/>
+        <circle cx="32" cy="30" r="3.4" fill="#2C1E16"/>
+        <circle cx="48" cy="30" r="3.4" fill="#2C1E16"/>
+        <circle cx="33.2" cy="28.8" r="1.2" fill="#FFFDF8"/>
+        <circle cx="49.2" cy="28.8" r="1.2" fill="#FFFDF8"/>
+        <ellipse cx="26" cy="36" rx="3.4" ry="2" fill="#E89A9A"/>
+        <ellipse cx="54" cy="36" rx="3.4" ry="2" fill="#E89A9A"/>
+        <path d="M37 35 L43 35 L40 40 Z" fill="#DFB65D" stroke="#4A3327" stroke-width="1.2"/>
+        <rect x="31" y="42" width="18" height="12" rx="2" fill="#F3E5C8" stroke="#A37822" stroke-width="1.4" transform="rotate(-6 40 48)"/>
+        <circle cx="40" cy="48" r="3.2" fill="#9B1B26"/>
       </svg>
     `;
 
     const TRAIN_SVG = `
-      <svg width="78" height="40" viewBox="0 0 92 46" fill="none">
-        <text x="10" y="13" font-size="10" fill="#F2D591">★</text>
-        <text x="21" y="9" font-size="8" fill="#FBF5E6">✦</text>
-        <rect x="16" y="18" width="46" height="17" rx="4" fill="#9B1B26" stroke="#DFB65D" stroke-width="2"/>
-        <rect x="44" y="10" width="18" height="12" rx="3" fill="#75121B" stroke="#DFB65D" stroke-width="2"/>
-        <rect x="48" y="13" width="9" height="6" rx="1" fill="#FBF5E6"/>
-        <rect x="20" y="10" width="6" height="8" rx="1" fill="#2C1E16"/>
-        <text x="23" y="30" font-size="8.5" font-weight="bold" fill="#F2D591">9¾</text>
-        <circle cx="24" cy="38" r="4" fill="#2C1E16" stroke="#DFB65D" stroke-width="1.8"/>
-        <circle cx="39" cy="38" r="4" fill="#2C1E16" stroke="#DFB65D" stroke-width="1.8"/>
-        <circle cx="54" cy="38" r="4" fill="#2C1E16" stroke="#DFB65D" stroke-width="1.8"/>
+      <svg width="92" height="40" viewBox="0 0 118 46" fill="none">
+        <circle cx="20" cy="11" r="3.5" fill="#F2D591" opacity="0.8"/>
+        <circle cx="28" cy="7" r="2.5" fill="#FBF5E6" opacity="0.7"/>
+        <rect x="64" y="20" width="46" height="16" rx="3" fill="#9B1B26" stroke="#DFB65D" stroke-width="1.3"/>
+        <rect x="69" y="24" width="8" height="6" rx="1" fill="#F2D591"/>
+        <rect x="81" y="24" width="8" height="6" rx="1" fill="#F2D591"/>
+        <rect x="93" y="24" width="8" height="6" rx="1" fill="#F2D591"/>
+        <circle cx="74" cy="38" r="3.5" fill="#221712" stroke="#DFB65D" stroke-width="1.1"/>
+        <circle cx="100" cy="38" r="3.5" fill="#221712" stroke="#DFB65D" stroke-width="1.1"/>
+        <line x1="58" y1="32" x2="65" y2="32" stroke="#DFB65D" stroke-width="2"/>
+        <rect x="14" y="19" width="44" height="17" rx="3" fill="#B52430" stroke="#DFB65D" stroke-width="1.4"/>
+        <rect x="38" y="12" width="18" height="12" rx="2" fill="#75121B" stroke="#DFB65D" stroke-width="1.2"/>
+        <rect x="42" y="15" width="9" height="6" rx="1" fill="#F2D591"/>
+        <path d="M19 19 L21 11 H26 L28 19 Z" fill="#2C1E16" stroke="#DFB65D" stroke-width="1"/>
+        <circle cx="13" cy="27" r="3" fill="#F2D591"/>
+        <circle cx="22" cy="38" r="4" fill="#221712" stroke="#DFB65D" stroke-width="1.2"/>
+        <circle cx="35" cy="38" r="4" fill="#221712" stroke="#DFB65D" stroke-width="1.2"/>
+        <circle cx="49" cy="38" r="4" fill="#221712" stroke="#DFB65D" stroke-width="1.2"/>
       </svg>
     `;
 
     const CASTLE_MOON_SVG = `
-      <svg width="160" height="46" viewBox="0 0 180 50" fill="none" class="mx-auto opacity-85">
-        <circle cx="90" cy="22" r="16" fill="#F2D591" opacity="0.25"/>
-        <circle cx="90" cy="22" r="11" fill="#F2D591" opacity="0.45"/>
-        <path d="M18 46 L26 24 L34 46 Z M30 46 L37 28 L44 46 Z M136 46 L143 28 L150 46 Z M146 46 L154 24 L162 46 Z" fill="#2C1E16"/>
-        <path d="M62 46 V24 L67 14 L72 24 V30 H82 V18 L90 8 L98 18 V30 H108 V24 L113 14 L118 24 V46 Z" fill="#2C1E16"/>
-        <rect x="87" y="25" width="6" height="8" rx="3" fill="#F2D591" opacity="0.8"/>
-      </svg>
+      <div class="flex justify-center pt-1 opacity-85">
+        <svg width="210" height="44" viewBox="0 0 210 44" fill="none">
+          <circle cx="105" cy="22" r="14" fill="#F2D591" opacity="0.22"/>
+          <circle cx="105" cy="22" r="9.5" fill="#FBF5E6" opacity="0.85"/>
+          <path d="M18 42 L26 24 L34 42 Z M32 42 L38 28 L44 42 Z M166 42 L173 25 L180 42 Z M178 42 L185 28 L192 42 Z" fill="#36241B"/>
+          <path d="M72 42 V24 L76 16 L80 24 V42 M84 42 V20 L90 10 L96 20 V42 M100 42 V26 H112 V42 M116 42 V18 L122 9 L128 18 V42 M132 42 V25 L136 18 L140 25 V42" fill="#2C1E16" stroke="#C89B3C" stroke-width="1"/>
+          <line x1="12" y1="42" x2="198" y2="42" stroke="#C89B3C" stroke-width="1.4" stroke-linecap="round" opacity="0.6"/>
+        </svg>
+      </div>
     `;
 
     // =========================================================================
-    // 2. SUBTLE WEB AUDIO SOUND EFFECTS
+    // 2. SUBTLE WEB AUDIO SOUND EFFECTS + MAGICAL BACKGROUND MUSIC (BGM)
     // =========================================================================
     const sound = {
       ctx: null,
       muted: false,
+      bgmEnabled: false,
+      bgmMood: 'lobby', // 'lobby' (cozy magical waltz) | 'question' (upbeat quiz pulse)
+      bgmInterval: null,
+      bgmStep: 0,
+      bgmVolume: 0.28, // 0.0 - 1.0
+      customAudio: null,
+      customAudioName: '',
+
       init() {
         try {
           if (!this.ctx) {
@@ -355,7 +413,14 @@
         this.muted = !this.muted;
         const btn = document.getElementById('mute-btn');
         if (btn) btn.textContent = this.muted ? '🔇' : '🔊';
-        if (!this.muted) this.chime();
+        if (this.muted) {
+          if (this.customAudio) this.customAudio.pause();
+        } else {
+          this.chime();
+          if (this.bgmEnabled && this.customAudio) {
+            this.customAudio.play().catch(() => {});
+          }
+        }
       },
       tone(freq, type, dur, vol, delay) {
         if (this.muted) return;
@@ -374,6 +439,151 @@
           osc.start(t);
           osc.stop(t + (dur || 0.16));
         } catch (e) {}
+      },
+      // Soft celesta / music-box note for cozy BGM
+      bgmNote(freq, dur, vol, type) {
+        if (this.muted || !this.bgmEnabled || !freq) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const filt = this.ctx.createBiquadFilter();
+          const gain = this.ctx.createGain();
+          osc.type = type || 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          filt.type = 'lowpass';
+          filt.frequency.setValueAtTime(1450, now);
+
+          const peak = Math.max(0.001, (vol || 0.09) * this.bgmVolume);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(peak, now + 0.035);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+          osc.connect(filt);
+          filt.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        } catch (e) {}
+      },
+      updateBgmUI() {
+        const btn = document.getElementById('bgm-toggle-btn');
+        if (btn) {
+          btn.textContent = this.bgmEnabled
+            ? (this.customAudioName ? '🎵 MP3: ON' : '🎵 BGM: ON')
+            : '🎵 BGM: OFF';
+          btn.className = 'px-2.5 py-1 rounded-full transition ' +
+            (this.bgmEnabled ? 'bg-gold-500 text-espresso-900 shadow' : 'text-parchment-100 hover:bg-espresso-700');
+        }
+      },
+      toggleBgm() {
+        this.bgmEnabled = !this.bgmEnabled;
+        if (this.bgmEnabled) {
+          this.init();
+          if (this.muted) this.toggleMute();
+          this.startBgmLoop();
+          toast(this.customAudioName ? `🎵 เปิดเพลง: ${this.customAudioName}` : '🎵 เปิดเพลงคลอเวทมนตร์ 9¾ แล้ว!');
+        } else {
+          this.stopBgmLoop();
+          toast('🔇 ปิดเสียงเพลงคลอแล้ว');
+        }
+        this.updateBgmUI();
+      },
+      setBgmVolume(val) {
+        this.bgmVolume = Math.max(0.05, Math.min(1, Number(val)));
+        if (this.customAudio) this.customAudio.volume = this.bgmVolume;
+      },
+      setBgmMood(mood) {
+        if (this.bgmMood === mood) return;
+        this.bgmMood = mood;
+        if (this.bgmEnabled && !this.customAudio) {
+          this.startBgmLoop();
+        }
+      },
+      startBgmLoop() {
+        this.stopBgmLoop();
+        if (!this.bgmEnabled) return;
+
+        // If Host uploaded a custom MP3/WAV track, play it on loop
+        if (this.customAudio) {
+          this.customAudio.volume = this.bgmVolume;
+          if (!this.muted) this.customAudio.play().catch(() => {});
+          return;
+        }
+
+        // Built-in whimsical 9¾ Celesta Waltz & Upbeat Quiz Synth
+        this.bgmStep = 0;
+        const waltzMelody = [
+          392.00, 493.88, 587.33, 523.25, 493.88, 783.99,
+          659.25, 587.33, 493.88, 587.33, 523.25, 440.00,
+          493.88, 392.00, 329.63, 392.00, 440.00, 523.25
+        ];
+        const waltzBass = [
+          196.00, 0, 0, 164.81, 0, 0,
+          130.81, 0, 0, 146.83, 0, 0,
+          196.00, 0, 0, 146.83, 0, 0
+        ];
+        const quizMelody = [
+          329.63, 392.00, 493.88, 392.00, 349.23, 440.00, 523.25, 440.00,
+          392.00, 493.88, 587.33, 493.88, 440.00, 523.25, 659.25, 587.33
+        ];
+        const quizBass = [
+          164.81, 0, 196.00, 0, 174.61, 0, 220.00, 0,
+          196.00, 0, 246.94, 0, 220.00, 0, 196.00, 0
+        ];
+
+        const isQuiz = this.bgmMood === 'question';
+        const tempoMs = isQuiz ? 260 : 420;
+        const mel = isQuiz ? quizMelody : waltzMelody;
+        const bas = isQuiz ? quizBass : waltzBass;
+
+        const playStep = () => {
+          if (!this.bgmEnabled || this.muted) return;
+          const idx = this.bgmStep % mel.length;
+          this.bgmNote(mel[idx], isQuiz ? 0.22 : 0.65, isQuiz ? 0.11 : 0.14, 'triangle');
+          if (bas[idx]) this.bgmNote(bas[idx], isQuiz ? 0.25 : 0.9, 0.12, 'sine');
+          this.bgmStep++;
+        };
+        playStep();
+        this.bgmInterval = setInterval(playStep, tempoMs);
+      },
+      stopBgmLoop() {
+        if (this.bgmInterval) { clearInterval(this.bgmInterval); this.bgmInterval = null; }
+        if (this.customAudio) { try { this.customAudio.pause(); } catch (e) {} }
+      },
+      triggerCustomBgmUpload() {
+        const inp = document.getElementById('bgm-file-input');
+        if (inp) inp.click();
+      },
+      loadCustomBgmFile(file) {
+        if (!file) return;
+        this.stopBgmLoop();
+        if (this.customAudio && this.customAudio.src) {
+          try { URL.revokeObjectURL(this.customAudio.src); } catch (e) {}
+        }
+        const url = URL.createObjectURL(file);
+        const audio = new Audio(url);
+        audio.loop = true;
+        audio.volume = this.bgmVolume;
+        this.customAudio = audio;
+        this.customAudioName = file.name.replace(/\.[^/.]+$/, '');
+        this.bgmEnabled = true;
+        if (this.muted) this.toggleMute();
+        this.startBgmLoop();
+        this.updateBgmUI();
+        toast(`🎵 เล่นเพลง "${this.customAudioName}" แล้ว!`);
+      },
+      clearCustomBgm() {
+        this.stopBgmLoop();
+        if (this.customAudio && this.customAudio.src) {
+          try { URL.revokeObjectURL(this.customAudio.src); } catch (e) {}
+        }
+        this.customAudio = null;
+        this.customAudioName = '';
+        if (this.bgmEnabled) this.startBgmLoop();
+        this.updateBgmUI();
+        toast('✨ กลับมาใช้เพลงคลอเวทมนตร์ในตัวแล้ว');
       },
       tick() { this.tone(840, 'triangle', 0.06, 0.05, 0); },
       chime() { [523.25, 659.25, 783.99].forEach((f, i) => this.tone(f, 'sine', 0.22, 0.07, i * 0.06)); },
@@ -774,6 +984,11 @@
       translating: false,
       busy: false,
 
+      // Secret Host Access State (Hidden from Players by default)
+      isHostAuthorized: false,
+      logoTapCount: 0,
+      logoTapTimer: null,
+
       // Player Join Form
       joinRoomCode: '',
       joinTeamName: '',
@@ -813,6 +1028,7 @@
           this.view === 'studio' ? this.editIdx : '',
           this.translating ? 'tr' : '',
           this.busy ? 'busy' : '',
+          this.isHostAuthorized ? 'host' : 'player',
           db.mode
         ].join('|');
       },
@@ -922,6 +1138,63 @@
         this.botTimers = [];
       },
 
+      // Secret Logo Tap (5 taps on Home screen opens Host Passcode Modal)
+      handleLogoClick() {
+        if (this.view !== 'landing') {
+          this.confirmGoHome();
+          return;
+        }
+        if (this.isHostAuthorized) return;
+        this.logoTapCount++;
+        if (this.logoTapTimer) clearTimeout(this.logoTapTimer);
+        this.logoTapTimer = setTimeout(() => { this.logoTapCount = 0; }, 2200);
+        if (this.logoTapCount >= 5) {
+          this.logoTapCount = 0;
+          this.openHostPinModal();
+        }
+      },
+
+      openHostPinModal() {
+        const m = document.getElementById('host-pin-modal');
+        const inp = document.getElementById('host-pin-input');
+        if (inp) inp.value = '';
+        m.classList.remove('hidden'); m.classList.add('flex');
+        setTimeout(() => { if (inp) inp.focus(); }, 60);
+      },
+
+      closeHostPinModal() {
+        const m = document.getElementById('host-pin-modal');
+        m.classList.add('hidden'); m.classList.remove('flex');
+      },
+
+      submitHostPin() {
+        const inp = document.getElementById('host-pin-input');
+        const val = (inp ? inp.value : '').trim();
+        if (val === HOST_PASSCODE) {
+          this.isHostAuthorized = true;
+          try { sessionStorage.setItem('econ934_host_auth', '1'); } catch (e) {}
+          this.closeHostPinModal();
+          sound.chime();
+          toast('👑 ปลดล็อกโหมดนายสถานี (Host) เรียบร้อย!');
+          this.openStudio();
+        } else {
+          sound.wrong();
+          toast('รหัสผ่านไม่ถูกต้อง', 'error');
+        }
+      },
+
+      lockHostMode() {
+        this.isHostAuthorized = false;
+        sound.stopBgmLoop();
+        sound.bgmEnabled = false;
+        sound.updateBgmUI();
+        try { sessionStorage.removeItem('econ934_host_auth'); } catch (e) {}
+        this.stopAllTimers();
+        this.view = 'landing';
+        toast('🔒 ซ่อนโหมด Host แล้ว (มุมมองผู้เล่น)');
+        this.render(true);
+      },
+
       confirmGoHome() {
         if (this.view === 'landing') return;
         if (this.view === 'host_live' || this.view === 'player_live') {
@@ -957,12 +1230,22 @@
           }
         } catch (e) {}
 
-        // Check ?room=XXXX parameter
+        // Check URL parameters (?room=XXXX for Players, ?host=934 for Organizer)
         try {
           const params = new URLSearchParams(window.location.search);
           const r = params.get('room') || params.get('pin');
           if (r && /^\d{4}$/.test(r)) {
             this.joinRoomCode = r;
+          }
+          const hostParam = params.get('host');
+          if (hostParam === HOST_SECRET_URL_KEY) {
+            this.isHostAuthorized = true;
+            sessionStorage.setItem('econ934_host_auth', '1');
+            this.view = 'studio';
+          } else if (sessionStorage.getItem('econ934_host_auth') === '1' && !r) {
+            this.isHostAuthorized = true;
+          } else if (hostParam !== null) {
+            setTimeout(() => this.openHostPinModal(), 250);
           }
         } catch (e) {}
 
@@ -1198,6 +1481,11 @@
         if (this.countdownInterval) { clearInterval(this.countdownInterval); this.countdownInterval = null; }
         this.botTimers.forEach(t => clearTimeout(t));
         this.botTimers = [];
+
+        // Dynamically switch built-in BGM tempo on Host projector
+        if (isHost) {
+          sound.setBgmMood(data.status === 'question' ? 'question' : 'lobby');
+        }
 
         if (data.status === 'question') {
           const q = data.questions[data.currentQ];
@@ -1532,6 +1820,21 @@
       // =======================================================================
       render(force = true) {
         this.renderLangSwitcher();
+
+        // Show Host-only header pills (DB status & BGM controls) ONLY to authorized Host
+        const showHostBar = this.isHostAuthorized && this.view !== 'player_live';
+        const statusPill = document.getElementById('db-status-pill');
+        const bgmControls = document.getElementById('bgm-controls');
+        if (statusPill) {
+          statusPill.classList.toggle('hidden', !showHostBar);
+          statusPill.classList.toggle('flex', showHostBar);
+        }
+        if (bgmControls) {
+          bgmControls.classList.toggle('hidden', !showHostBar);
+          bgmControls.classList.toggle('flex', showHostBar);
+        }
+        sound.updateBgmUI();
+
         const key = this.getViewKey();
         if (!force && key === this.lastViewKey) {
           this.patchLiveDOM();
@@ -1549,6 +1852,77 @@
       },
 
       renderLanding() {
+        const playerCard = `
+          <div class="${this.isHostAuthorized ? 'md:col-span-7' : 'max-w-lg mx-auto w-full'} stamp-scallop p-6 sm:p-8 flex flex-col justify-between">
+            <div class="space-y-4">
+              <div>
+                <h2 class="text-2xl font-extrabold text-espresso-900">🎟️ ${this.bi('ผู้โดยสาร', 'Player', true)}</h2>
+                <p class="text-xs text-espresso-700 mt-0.5">${this.bi('1 ทีม ต่อ 1 เครื่อง • กรอกรหัสห้อง 4 หลักเพื่อขึ้นขบวน', '1 Device per Team • Enter 4-digit Room Code to board', true)}</p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                <div class="sm:col-span-5">
+                  <label class="block text-xs font-bold text-espresso-800 mb-1">${this.bi('รหัสห้อง', 'Room Code', true)}</label>
+                  <input id="join-pin" type="tel" maxlength="4" value="${esc(this.joinRoomCode)}" oninput="app.joinRoomCode=this.value" placeholder="9340"
+                    class="w-full px-3 py-2.5 rounded-xl bg-white border-2 border-parchment-300 focus:border-crimson-600 focus:outline-none text-center font-extrabold text-2xl tracking-[0.2em] text-espresso-900" />
+                </div>
+                <div class="sm:col-span-7">
+                  <label class="block text-xs font-bold text-espresso-800 mb-1">${this.bi('ชื่อทีม', 'Team Name', true)}</label>
+                  <input id="join-name" type="text" maxlength="20" value="${esc(this.joinTeamName)}" oninput="app.joinTeamName=this.value" placeholder="Team 9¾"
+                    class="w-full px-3 py-2.5 rounded-xl bg-white border-2 border-parchment-300 focus:border-crimson-600 focus:outline-none font-bold text-base text-espresso-900" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-espresso-800 mb-1.5">${this.bi('เลือกมาสคอตประจำทีม', 'Pick Team Mascot', true)}</label>
+                <div class="grid grid-cols-5 gap-2">
+                  ${MASCOTS.map(m => `
+                    <button type="button" onclick="app.selectedMascot='${m}'; app.render();"
+                      class="py-2 rounded-xl border-2 text-2xl transition ${this.selectedMascot === m ? 'bg-gold-300/45 border-crimson-600 scale-105' : 'bg-white border-parchment-300'}">
+                      ${m}
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <button onclick="app.joinRoom()" ${this.busy ? 'disabled' : ''} class="mt-6 w-full py-3.5 rounded-full btn-crimson font-extrabold text-lg">
+              ${this.busy ? '⏳ กำลังขึ้นรถไฟ...' : `🚂 ${this.bi('ขึ้นรถไฟเลย!', 'Board Train!', true)}`}
+            </button>
+          </div>
+        `;
+
+        const hostCard = `
+          <div class="md:col-span-5 rounded-3xl bg-espresso-800/92 border-2 border-gold-500/45 p-6 sm:p-8 flex flex-col justify-between text-parchment-100 shadow-2xl">
+            <div class="space-y-4">
+              <div class="flex items-center justify-between">
+                ${TRAIN_SVG}
+                <button onclick="app.lockHostMode()" class="px-2.5 py-1 rounded-full bg-espresso-950/80 border border-gold-500/30 text-[11px] font-bold text-parchment-200 hover:text-white" title="ซ่อนการ์ด Host กลับเป็นหน้าผู้เล่น">
+                  🔒 ซ่อนโหมด Host
+                </button>
+              </div>
+              <div>
+                <h2 class="text-2xl font-extrabold text-gold-300">🚂 ${this.bi('นายสถานี', 'Host', true)}</h2>
+                <p class="text-sm text-parchment-200/85 mt-1">${this.bi('จัดการคำถามผสม Quiz + ใบ้คำ และเปิดห้องคุมจอโปรเจกเตอร์', 'Edit mixed Quiz + Charades & host live on projector', true)}</p>
+              </div>
+              <ul class="space-y-2 text-xs sm:text-sm text-parchment-100/90 pt-1">
+                <li>• ${this.bi('รองรับ 40–50 ทีมพร้อมกันผ่าน Firebase REST API', 'Supports 40–50 concurrent teams via Firebase', true)}</li>
+                <li>• ${this.bi('ผสม 📝 Quiz และ 🎭 ใบ้คำท่าทาง ในเกมเดียว', 'Mix 📝 Quiz & 🎭 Charades in one game', true)}</li>
+                <li>• ${this.bi('มีเพลงคลอเวทมนตร์ในตัว + อัปโหลด MP3 ได้', 'Built-in magical BGM + custom MP3 upload', true)}</li>
+              </ul>
+            </div>
+
+            <div class="mt-6 space-y-2.5">
+              <button onclick="app.openStudio()" class="w-full py-3.5 rounded-full btn-gold font-extrabold text-base">
+                👑 ${this.bi('เปิดหน้า Host Studio', 'Open Host Studio', true)}
+              </button>
+              <button onclick="app.toggleModeQuick()" class="w-full py-2 rounded-full bg-espresso-900/80 border border-gold-500/35 text-xs font-bold text-parchment-200 hover:bg-espresso-700">
+                ${db.mode === 'firebase' ? '🟡 สลับเป็นโหมดทดสอบในเครื่อง (Local)' : '🟢 สลับกลับเป็น Firebase Online'}
+              </button>
+            </div>
+          </div>
+        `;
+
         return `
           <div class="max-w-4xl mx-auto space-y-6 anim-pop">
             <!-- Hero -->
@@ -1562,71 +1936,16 @@
               ${CASTLE_MOON_SVG}
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch">
-              <!-- Player Ticket Card -->
-              <div class="md:col-span-7 stamp-scallop p-6 sm:p-8 flex flex-col justify-between">
-                <div class="space-y-4">
-                  <div>
-                    <h2 class="text-2xl font-extrabold text-espresso-900">🎟️ ${this.bi('ผู้โดยสาร', 'Player', true)}</h2>
-                    <p class="text-xs text-espresso-700 mt-0.5">${this.bi('1 ทีม ต่อ 1 เครื่อง • กรอกรหัสห้อง 4 หลักเพื่อขึ้นขบวน', '1 Device per Team • Enter 4-digit Room Code to board', true)}</p>
-                  </div>
-
-                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                    <div class="sm:col-span-5">
-                      <label class="block text-xs font-bold text-espresso-800 mb-1">${this.bi('รหัสห้อง', 'Room Code', true)}</label>
-                      <input id="join-pin" type="tel" maxlength="4" value="${esc(this.joinRoomCode)}" oninput="app.joinRoomCode=this.value" placeholder="9340"
-                        class="w-full px-3 py-2.5 rounded-xl bg-white border-2 border-parchment-300 focus:border-crimson-600 focus:outline-none text-center font-extrabold text-2xl tracking-[0.2em] text-espresso-900" />
-                    </div>
-                    <div class="sm:col-span-7">
-                      <label class="block text-xs font-bold text-espresso-800 mb-1">${this.bi('ชื่อทีม', 'Team Name', true)}</label>
-                      <input id="join-name" type="text" maxlength="20" value="${esc(this.joinTeamName)}" oninput="app.joinTeamName=this.value" placeholder="Team 9¾"
-                        class="w-full px-3 py-2.5 rounded-xl bg-white border-2 border-parchment-300 focus:border-crimson-600 focus:outline-none font-bold text-base text-espresso-900" />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label class="block text-xs font-bold text-espresso-800 mb-1.5">${this.bi('เลือกมาสคอตประจำทีม', 'Pick Team Mascot', true)}</label>
-                    <div class="grid grid-cols-5 gap-2">
-                      ${MASCOTS.map(m => `
-                        <button type="button" onclick="app.selectedMascot='${m}'; app.render();"
-                          class="py-2 rounded-xl border-2 text-2xl transition ${this.selectedMascot === m ? 'bg-gold-300/45 border-crimson-600 scale-105' : 'bg-white border-parchment-300'}">
-                          ${m}
-                        </button>
-                      `).join('')}
-                    </div>
-                  </div>
-                </div>
-
-                <button onclick="app.joinRoom()" ${this.busy ? 'disabled' : ''} class="mt-6 w-full py-3.5 rounded-full btn-crimson font-extrabold text-lg">
-                  ${this.busy ? '⏳ กำลังขึ้นรถไฟ...' : `🚂 ${this.bi('ขึ้นรถไฟเลย!', 'Board Train!', true)}`}
-                </button>
+            ${this.isHostAuthorized ? `
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch">
+                ${playerCard}
+                ${hostCard}
               </div>
-
-              <!-- Host Ticket Card -->
-              <div class="md:col-span-5 rounded-3xl bg-espresso-800/92 border-2 border-gold-500/45 p-6 sm:p-8 flex flex-col justify-between text-parchment-100 shadow-2xl">
-                <div class="space-y-4">
-                  <div>${TRAIN_SVG}</div>
-                  <div>
-                    <h2 class="text-2xl font-extrabold text-gold-300">🚂 ${this.bi('นายสถานี', 'Host', true)}</h2>
-                    <p class="text-sm text-parchment-200/85 mt-1">${this.bi('จัดการคำถามผสม Quiz + ใบ้คำ และเปิดห้องคุมจอโปรเจกเตอร์', 'Edit mixed Quiz + Charades & host live on projector', true)}</p>
-                  </div>
-                  <ul class="space-y-2 text-xs sm:text-sm text-parchment-100/90 pt-1">
-                    <li>• ${this.bi('รองรับ 40–50 ทีมพร้อมกันผ่าน Firebase REST API', 'Supports 40–50 concurrent teams via Firebase', true)}</li>
-                    <li>• ${this.bi('ผสม 📝 Quiz และ 🎭 ใบ้คำท่าทาง ในเกมเดียว', 'Mix 📝 Quiz & 🎭 Charades in one game', true)}</li>
-                    <li>• ${this.bi('มีโหมดทดสอบในเครื่อง + บอท 5 ทีมสำหรับซ้อม', 'Includes Local Test Mode + 5 Demo Bots', true)}</li>
-                  </ul>
-                </div>
-
-                <div class="mt-6 space-y-2.5">
-                  <button onclick="app.openStudio()" class="w-full py-3.5 rounded-full btn-gold font-extrabold text-base">
-                    👑 ${this.bi('เปิดหน้า Host Studio', 'Open Host Studio', true)}
-                  </button>
-                  <button onclick="app.toggleModeQuick()" class="w-full py-2 rounded-full bg-espresso-900/80 border border-gold-500/35 text-xs font-bold text-parchment-200 hover:bg-espresso-700">
-                    ${db.mode === 'firebase' ? '🟡 สลับเป็นโหมดทดสอบในเครื่อง (Local)' : '🟢 สลับกลับเป็น Firebase Online'}
-                  </button>
-                </div>
+            ` : `
+              <div class="flex justify-center">
+                ${playerCard}
               </div>
-            </div>
+            `}
           </div>
         `;
       },
@@ -1636,20 +1955,44 @@
         return `
           <div class="space-y-5 anim-pop">
             <!-- Top Studio Bar -->
-            <div class="stamp-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-              <div class="flex-1 min-w-[200px]">
-                <label class="text-[10px] font-bold uppercase text-espresso-700">ชื่อชุดคำถาม / Quiz Set Name</label>
-                <input value="${esc(this.quiz.name)}" oninput="app.quiz.name=this.value"
-                  class="w-full px-3 py-1.5 rounded-xl bg-white border border-parchment-300 font-extrabold text-base text-espresso-900" />
+            <div class="stamp-card p-4 sm:p-5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex-1 min-w-[200px]">
+                  <label class="text-[10px] font-bold uppercase text-espresso-700">ชื่อชุดคำถาม / Quiz Set Name</label>
+                  <input value="${esc(this.quiz.name)}" oninput="app.quiz.name=this.value"
+                    class="w-full px-3 py-1.5 rounded-xl bg-white border border-parchment-300 font-extrabold text-base text-espresso-900" />
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button onclick="app.saveQuizLocal()" class="px-3 py-2 rounded-xl bg-espresso-800 text-parchment-100 text-xs font-bold hover:bg-espresso-700">💾 Save</button>
+                  <button onclick="app.exportJSON()" class="px-3 py-2 rounded-xl bg-espresso-800 text-parchment-100 text-xs font-bold hover:bg-espresso-700">📤 JSON</button>
+                  <button onclick="app.triggerImportJSON()" class="px-3 py-2 rounded-xl bg-espresso-800 text-parchment-100 text-xs font-bold hover:bg-espresso-700">📥 Import</button>
+                  <button onclick="app.resetDemoQuiz()" class="px-3 py-2 rounded-xl bg-parchment-200 text-espresso-800 text-xs font-bold hover:bg-parchment-300">↺ Demo</button>
+                  <button onclick="app.openLiveRoom()" ${this.busy ? 'disabled' : ''} class="px-6 py-2.5 rounded-full btn-crimson font-extrabold text-sm">
+                    ${this.busy ? '⏳ กำลังเปิดห้อง...' : `🚂 ${this.bi('เปิดห้องแข่ง', 'Open Live Room', true)}`}
+                  </button>
+                </div>
               </div>
-              <div class="flex flex-wrap items-center gap-2">
-                <button onclick="app.saveQuizLocal()" class="px-3 py-2 rounded-xl bg-espresso-800 text-parchment-100 text-xs font-bold hover:bg-espresso-700">💾 Save</button>
-                <button onclick="app.exportJSON()" class="px-3 py-2 rounded-xl bg-espresso-800 text-parchment-100 text-xs font-bold hover:bg-espresso-700">📤 JSON</button>
-                <button onclick="app.triggerImportJSON()" class="px-3 py-2 rounded-xl bg-espresso-800 text-parchment-100 text-xs font-bold hover:bg-espresso-700">📥 Import</button>
-                <button onclick="app.resetDemoQuiz()" class="px-3 py-2 rounded-xl bg-parchment-200 text-espresso-800 text-xs font-bold hover:bg-parchment-300">↺ Demo</button>
-                <button onclick="app.openLiveRoom()" ${this.busy ? 'disabled' : ''} class="px-6 py-2.5 rounded-full btn-crimson font-extrabold text-sm">
-                  ${this.busy ? '⏳ กำลังเปิดห้อง...' : `🚂 ${this.bi('เปิดห้องแข่ง', 'Open Live Room', true)}`}
-                </button>
+
+              <!-- Host BGM Quick Strip -->
+              <div class="pt-2.5 border-t border-dashed border-gold-600/35 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-extrabold text-espresso-800">🎵 เพลงคลอบนจอ Host:</span>
+                  <button onclick="sound.toggleBgm(); app.render(true);" class="px-3 py-1 rounded-full font-bold ${sound.bgmEnabled ? 'bg-forest-600 text-white' : 'bg-parchment-200 text-espresso-900'}">
+                    ${sound.bgmEnabled ? '⏸️ กำลังเปิดเพลง' : '▶️ เปิดเพลงคลอเวทมนตร์'}
+                  </button>
+                  <button onclick="sound.triggerCustomBgmUpload()" class="px-3 py-1 rounded-full bg-espresso-800 text-gold-300 font-bold hover:bg-espresso-700">
+                    📂 อัปโหลดไฟล์ MP3 ของตัวเอง
+                  </button>
+                  ${sound.customAudioName ? `
+                    <span class="font-bold text-crimson-600 truncate max-w-[160px]">🎶 ${esc(sound.customAudioName)}</span>
+                    <button onclick="sound.clearCustomBgm(); app.render(true);" class="text-espresso-700 underline font-bold">ใช้เพลงในตัว</button>
+                  ` : ''}
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-espresso-700">🔊 ความดังเพลง</span>
+                  <input type="range" min="0.05" max="1" step="0.05" value="${sound.bgmVolume}"
+                    oninput="sound.setBgmVolume(this.value)" class="w-24 accent-crimson-600 cursor-pointer" />
+                </div>
               </div>
             </div>
 
@@ -2211,6 +2554,16 @@
         }
       };
       r.readAsText(f);
+      e.target.value = '';
+    });
+
+    // Custom MP3/Audio BGM Listener (Host Only)
+    document.getElementById('bgm-file-input').addEventListener('change', function(e) {
+      const f = e.target.files[0];
+      if (f) {
+        sound.loadCustomBgmFile(f);
+        app.render(true);
+      }
       e.target.value = '';
     });
 
