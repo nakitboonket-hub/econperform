@@ -788,6 +788,64 @@
         }
       },
 
+      // Shared Cloud Quiz Library (visible to all Hosts across devices)
+      localReadQuizzes() {
+        try {
+          const raw = localStorage.getItem('econ934_shared_quizzes');
+          return raw ? JSON.parse(raw) : {};
+        } catch (e) { return {}; }
+      },
+      localWriteQuizzes(map) {
+        try { localStorage.setItem('econ934_shared_quizzes', JSON.stringify(map)); } catch (e) {}
+      },
+      async listQuizzes() {
+        if (this.mode === 'local') {
+          const map = this.localReadQuizzes();
+          return Object.values(map).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        }
+        try {
+          const data = await this.fetchJson('/quizzes.json', 'GET');
+          if (this.status !== 'online') this.setStatus('online', '');
+          if (!data || typeof data !== 'object') return [];
+          return Object.values(data)
+            .filter(q => q && Array.isArray(q.questions))
+            .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        } catch (err) {
+          this.handleFailure(err);
+          throw err;
+        }
+      },
+      async saveQuizCloud(id, quizObj) {
+        if (this.mode === 'local') {
+          const map = this.localReadQuizzes();
+          map[id] = quizObj;
+          this.localWriteQuizzes(map);
+          return quizObj;
+        }
+        try {
+          await this.fetchJson(`/quizzes/${id}.json`, 'PUT', quizObj);
+          this.setStatus('online', '');
+          return quizObj;
+        } catch (err) {
+          this.handleFailure(err);
+          throw err;
+        }
+      },
+      async deleteQuizCloud(id) {
+        if (this.mode === 'local') {
+          const map = this.localReadQuizzes();
+          delete map[id];
+          this.localWriteQuizzes(map);
+          return;
+        }
+        try {
+          await this.fetchJson(`/quizzes/${id}.json`, 'DELETE');
+        } catch (err) {
+          this.handleFailure(err);
+          throw err;
+        }
+      },
+
       handleFailure(err) {
         console.warn('DB Error:', err);
         this.setStatus('locked', err.message || 'Connection failed');
@@ -795,7 +853,7 @@
     };
 
     // =========================================================================
-    // 4. CONSTANTS & DEMO QUIZ DECK (3 QUIZ + 3 CHARADES)
+    // 4. CONSTANTS & MAIN QUIZ DECK (10 CUSTOM ECON PERFORMANCE QUESTIONS)
     // =========================================================================
     const MASCOTS = ['🦉', '🚂', '🧙', '✉️', '🐈', '🦊', '🐻', '🦁', '🐼', '🐰'];
     const CHOICE_LETTERS = ['A', 'B', 'C', 'D'];
@@ -815,95 +873,166 @@
     ];
 
     const DEFAULT_QUIZ = {
-      name: 'ECON PERFORMANCE 9¾ Demo',
+      id: 'econ_934_main',
+      name: 'ECON PERFORMANCE 9¾ Quiz',
       questions: [
         {
-          mode: 'quiz',
-          timer: 20,
-          question_th: 'ถ้าอุปสงค์ (Demand) ชาไข่มุกหน้า มช. พุ่งสูงขึ้น แต่ร้านมีของเท่าเดิม ราคาจะเป็นอย่างไร?',
-          question_en: 'If demand for bubble tea near CMU surges while supply stays constant, what happens to the price?',
-          secret_th: '',
-          secret_en: '',
+          mode: 'charades',
+          timer: 45,
+          doublePoints: false,
+          question_th: 'ทายคำจากท่าทาง!',
+          question_en: 'Guess the word from the gestures!',
+          secret_th: 'Ending Fairy',
+          secret_en: 'Ending Fairy',
           choices: [
-            { th: 'ราคาจะสูงขึ้น', en: 'Price increases' },
-            { th: 'ราคาจะลดลง', en: 'Price decreases' },
-            { th: 'ราคาเท่าเดิมตลอดไป', en: 'Price stays the same' },
-            { th: 'ร้านแจกฟรีทันที', en: 'It becomes free' }
+            { th: 'Ending Fairy', en: 'Ending Fairy' },
+            { th: 'หอบหืด', en: 'Asthma' },
+            { th: 'หัวใจเต้นแรงจะเป็นลม', en: "My heart is pounding so hard that I feel like I'm going to faint." },
+            { th: 'ไอดอล K-pop', en: 'K-pop idol' }
           ],
           correctIndex: 0
         },
         {
           mode: 'charades',
-          timer: 30,
-          question_th: 'ทายคำจากท่าทาง! (ชีวิตเด็กมหาลัย)',
-          question_en: 'Guess the Charades! (Campus Life)',
-          secret_th: 'ตื่นสายตอนเรียนคาบ 8 โมงเช้า',
-          secret_en: 'Oversleeping for an 8 AM class',
+          timer: 45,
+          doublePoints: false,
+          question_th: 'ทายคำจากท่าทาง!',
+          question_en: 'Guess the word from the gestures!',
+          secret_th: 'รายการไมค์ทองคำ',
+          secret_en: 'The Golden Microphone Show',
           choices: [
-            { th: 'วิ่งหนีฝนหน้าตึกเรียน', en: 'Running from rain on campus' },
-            { th: 'ตื่นสายตอนเรียนคาบ 8 โมงเช้า', en: 'Oversleeping for an 8 AM class' },
-            { th: 'ลืมเอาเครื่องคิดเลขเข้าห้องสอบ', en: 'Forgetting a calculator for the exam' },
-            { th: 'แอบหลับในห้องสมุด', en: 'Napping in the library' }
-          ],
-          correctIndex: 1
-        },
-        {
-          mode: 'quiz',
-          timer: 20,
-          question_th: 'ค่าเสียโอกาส (Opportunity Cost) ของการมางาน ECON PERFORMANCE คืนนี้คืออะไร?',
-          question_en: 'What is the Opportunity Cost of attending ECON PERFORMANCE tonight?',
-          secret_th: '',
-          secret_en: '',
-          choices: [
-            { th: 'ราคาตั๋วรถไฟ 9¾', en: 'The price of the 9¾ ticket' },
-            { th: 'ทางเลือกที่ดีที่สุดรองลงมาที่เราสละไป', en: 'The next best alternative given up' },
-            { th: 'จำนวนเพื่อนที่มางานทั้งหมด', en: 'Total number of friends here' },
-            { th: 'ไม่มีค่าเสียโอกาสเลย', en: 'Zero opportunity cost' }
-          ],
-          correctIndex: 1
-        },
-        {
-          mode: 'charades',
-          timer: 30,
-          question_th: 'ทายคำจากท่าทาง! (เศรษฐศาสตร์ใกล้ตัว)',
-          question_en: 'Guess the Charades! (Everyday Economics)',
-          secret_th: 'เงินเฟ้อจนของแพงขึ้นทุกอย่าง',
-          secret_en: 'Inflation making everything expensive',
-          choices: [
-            { th: 'เงินเฟ้อจนของแพงขึ้นทุกอย่าง', en: 'Inflation making everything expensive' },
-            { th: 'กดรับส่วนลดแฟลชเซลล์ไม่ทัน', en: 'Missing a flash sale coupon' },
-            { th: 'ต่อราคาของที่ตลาดนัด', en: 'Bargaining at a night market' },
-            { th: 'หยอดกระปุกออมสินทุกวัน', en: 'Saving coins in a piggy bank' }
-          ],
-          correctIndex: 0
-        },
-        {
-          mode: 'quiz',
-          timer: 15,
-          question_th: 'ขบวนรถไฟชานชาลา 9¾ ในงาน ECON PERFORMANCE จัดขึ้นในวันที่เท่าไหร่?',
-          question_en: 'On what date does the ECON PERFORMANCE 9¾ Express take place?',
-          secret_th: '',
-          secret_en: '',
-          choices: [
-            { th: '24 ธันวาคม 2026', en: '24 December 2026' },
-            { th: '25 ธันวาคม 2026', en: '25 December 2026' },
-            { th: '26 ธันวาคม 2026', en: '26 December 2026' },
-            { th: '31 ธันวาคม 2026', en: '31 December 2026' }
+            { th: 'The Voice', en: 'The Voice' },
+            { th: 'ร้องเพลงสัน', en: 'Sing a recreation song' },
+            { th: 'รายการไมค์ทองคำ', en: 'The Golden Microphone Show' },
+            { th: 'รายการไมค์ทองแท่ง', en: 'Mike Thongthang Awards' }
           ],
           correctIndex: 2
         },
         {
           mode: 'charades',
-          timer: 30,
-          question_th: 'ทายคำจากท่าทาง! (รอบสุดท้ายสุดปั่น)',
-          question_en: 'Guess the Charades! (Grand Finale)',
-          secret_th: 'ลุ้นเกรดออกตอนเที่ยงคืน',
-          secret_en: 'Checking final grades at midnight',
+          timer: 45,
+          doublePoints: false,
+          question_th: 'ทายคำจากท่าทาง!',
+          question_en: 'Guess the word from the gestures!',
+          secret_th: 'เพลงอีค่อน อีโค',
+          secret_en: 'Econ, Eco Song',
           choices: [
-            { th: 'ปั่นงานกลุ่มก่อนส่ง 5 นาที', en: 'Finishing group work 5 mins before deadline' },
-            { th: 'จองตั๋วรถไฟไม่ทัน', en: 'Missing the last train' },
-            { th: 'ดูซีรีส์โต้รุ่งก่อนสอบ', en: 'Binge-watching a series before finals' },
-            { th: 'ลุ้นเกรดออกตอนเที่ยงคืน', en: 'Checking final grades at midnight' }
+            { th: 'เพลงสัปปะรด', en: 'Pineapple Song' },
+            { th: 'เพลงรถม่วงมอ', en: 'Purple Car Song' },
+            { th: 'เพลงอีค่อน อีโค', en: 'Econ, Eco Song' },
+            { th: 'เพลงตุ่ม', en: 'Tum Song' }
+          ],
+          correctIndex: 2
+        },
+        {
+          mode: 'charades',
+          timer: 45,
+          doublePoints: false,
+          question_th: 'ทายคำจากท่าทาง!',
+          question_en: 'Guess the word from the gestures!',
+          secret_th: 'เทศกาลคริสต์มาส',
+          secret_en: 'Christmas Festival',
+          choices: [
+            { th: 'เทศกาลลอยกระทง', en: 'Loy Krathong Festival' },
+            { th: 'เทศกาลสงกรานต์', en: 'Songkran Festival' },
+            { th: 'เทศกาลปีใหม่', en: 'New Year Festival' },
+            { th: 'เทศกาลคริสต์มาส', en: 'Christmas Festival' }
+          ],
+          correctIndex: 3
+        },
+        {
+          mode: 'charades',
+          timer: 45,
+          doublePoints: false,
+          question_th: 'ทายคำจากท่าทาง!',
+          question_en: 'Guess the word from the gestures!',
+          secret_th: 'อดัม สมิธ',
+          secret_en: 'Adam Smith',
+          choices: [
+            { th: 'อติภัทร บุญจิตร', en: 'Atiphat Boonchit' },
+            { th: 'อดัม สมิธ', en: 'Adam Smith' },
+            { th: 'พี่น้องหญิง', en: 'Pee Nong Ying' },
+            { th: 'ธีโอ', en: 'Theo' }
+          ],
+          correctIndex: 1
+        },
+        {
+          mode: 'charades',
+          timer: 45,
+          doublePoints: false,
+          question_th: 'ทายคำจากท่าทาง!',
+          question_en: 'Guess the word from the gestures!',
+          secret_th: 'ช้างชูไอติม',
+          secret_en: 'Elephant holding up ice cream',
+          choices: [
+            { th: 'ช้างชูคบเพลิง', en: 'Elephant holding a torch' },
+            { th: 'ช้างชูไอติม', en: 'Elephant holding an ice cream cone' },
+            { th: 'ลูกช้างมช.', en: 'CMU Elephant Baby' },
+            { th: 'ช้างเผือก', en: 'White elephant' }
+          ],
+          correctIndex: 1
+        },
+        {
+          mode: 'charades',
+          timer: 45,
+          doublePoints: false,
+          question_th: 'ทายคำจากท่าทาง!',
+          question_en: 'Guess the word from the gestures!',
+          secret_th: 'เพลงดาวมช.',
+          secret_en: 'Dao CMU Song (CMU Star)',
+          choices: [
+            { th: 'เพลงมช.เคียงขวัญ', en: 'CMU Khiang Khwan Song' },
+            { th: 'เพลงร่มแก้วถิ่นขวัญ', en: 'Rom Kaew Thin Khwan Song' },
+            { th: 'เพลงมช.รำลึก', en: 'CMU Ramluek Song' },
+            { th: 'เพลงดาวมช.', en: 'Dao CMU Song (CMU Star)' }
+          ],
+          correctIndex: 3
+        },
+        {
+          mode: 'charades',
+          timer: 45,
+          doublePoints: false,
+          question_th: 'ทายคำจากท่าทาง!',
+          question_en: 'Guess the word from the gestures!',
+          secret_th: 'TikToker',
+          secret_en: 'TikToker',
+          choices: [
+            { th: 'Brazilian Dance', en: 'Brazilian Dance' },
+            { th: 'TikToker', en: 'TikToker' },
+            { th: 'Influencer', en: 'Influencer' },
+            { th: 'เต้น TikTok', en: 'TikTok dance' }
+          ],
+          correctIndex: 1
+        },
+        {
+          mode: 'charades',
+          timer: 45,
+          doublePoints: false,
+          question_th: 'ทายคำจากท่าทาง!',
+          question_en: 'Guess the word from the gestures!',
+          secret_th: 'รอน วิสลีย์',
+          secret_en: 'Ron Weasley',
+          choices: [
+            { th: 'รอน วิสลีย์', en: 'Ron Weasley' },
+            { th: 'แฮรี่ พอตเตอร์', en: 'Harry Potter' },
+            { th: 'อัลบัส ดัมเบิลดอร์', en: 'Albus Dumbledore' },
+            { th: 'กริฟฟินดอร์', en: 'Gryffindor' }
+          ],
+          correctIndex: 0
+        },
+        {
+          mode: 'charades',
+          timer: 30,
+          doublePoints: true,
+          question_th: 'ทายคำจากท่าทาง!',
+          question_en: 'Guess the word from the gestures!',
+          secret_th: 'ชมรม Econ Performance',
+          secret_en: 'Econ Performance Club',
+          choices: [
+            { th: 'สันทนาการ', en: 'Recreation' },
+            { th: 'Cover Dance', en: 'Cover Dance' },
+            { th: 'ผู้นำเชียร์คณะเศรษฐศาสตร์', en: 'Cheerleader of the Faculty of Economics' },
+            { th: 'ชมรม Econ Performance', en: 'Econ Performance Club' }
           ],
           correctIndex: 3
         }
@@ -980,6 +1109,8 @@
       view: 'landing', // landing | studio | host_live | player_live
       lang: 'both',    // 'both' | 'th' | 'en'
       quiz: JSON.parse(JSON.stringify(DEFAULT_QUIZ)),
+      cloudQuizzes: [],
+      loadingQuizzes: false,
       editIdx: 0,
       translating: false,
       busy: false,
@@ -1028,6 +1159,8 @@
           this.view === 'studio' ? this.editIdx : '',
           this.translating ? 'tr' : '',
           this.busy ? 'busy' : '',
+          this.loadingQuizzes ? 'lq' : '',
+          'cq' + this.cloudQuizzes.length,
           this.isHostAuthorized ? 'host' : 'player',
           db.mode
         ].join('|');
@@ -1219,12 +1352,12 @@
       // STARTUP
       // -----------------------------------------------------------------------
       async startup() {
-        // Load saved quiz from localStorage if available
+        // Load saved quiz from localStorage if available (ignore outdated 6-Q demo cache)
         try {
           const saved = localStorage.getItem('econ934_saved_quiz');
           if (saved) {
             const parsed = JSON.parse(saved);
-            if (parsed && Array.isArray(parsed.questions) && parsed.questions.length > 0) {
+            if (parsed && Array.isArray(parsed.questions) && parsed.questions.length > 0 && parsed.name !== 'ECON PERFORMANCE 9¾ Demo') {
               this.quiz = parsed;
             }
           }
@@ -1251,33 +1384,109 @@
 
         this.render();
         await db.testConnection();
+        if (this.isHostAuthorized) {
+          await this.refreshCloudQuizzes(true);
+        }
       },
 
       // -----------------------------------------------------------------------
-      // HOST STUDIO
+      // HOST STUDIO & SHARED CLOUD QUIZ LIBRARY
       // -----------------------------------------------------------------------
       openStudio() {
         sound.chime();
         this.view = 'studio';
-        this.render();
+        this.render(true);
+        this.refreshCloudQuizzes(true);
       },
 
       saveQuizLocal() {
         try {
           localStorage.setItem('econ934_saved_quiz', JSON.stringify(this.quiz));
-          sound.chime();
-          toast('💾 บันทึกชุดคำถามลงเครื่องแล้ว!');
-        } catch (e) {
-          toast('ไม่สามารถบันทึกได้', 'error');
+        } catch (e) {}
+      },
+
+      async refreshCloudQuizzes(silent) {
+        this.loadingQuizzes = true;
+        if (this.view === 'studio') this.render(true);
+        try {
+          this.cloudQuizzes = await db.listQuizzes();
+          if (!silent) {
+            sound.chime();
+            toast(`🔄 โหลดคลังคำถามส่วนกลางแล้ว (${this.cloudQuizzes.length} ชุด)`);
+          }
+        } catch (err) {
+          if (!silent) this.openDiagModal();
+        } finally {
+          this.loadingQuizzes = false;
+          if (this.view === 'studio') this.render(true);
         }
       },
 
+      async saveQuizToCloud(asNew) {
+        if (this.busy) return;
+        this.busy = true;
+        this.render(true);
+        try {
+          const id = (asNew || !this.quiz.id)
+            ? ('qset_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5))
+            : this.quiz.id;
+          this.quiz.id = id;
+          const payload = {
+            id: id,
+            name: (this.quiz.name || 'Untitled Quiz').trim(),
+            questions: this.quiz.questions,
+            updatedAt: Date.now()
+          };
+          this.saveQuizLocal();
+          await db.saveQuizCloud(id, payload);
+          this.cloudQuizzes = await db.listQuizzes();
+          sound.chime();
+          toast(asNew
+            ? `☁️ บันทึกเป็นชุดใหม่ "${payload.name}" แล้ว! Host ทุกคนเห็นร่วมกัน`
+            : `☁️ อัปเดต "${payload.name}" ขึ้นคลาวด์แล้ว! Host ทุกคนเห็นร่วมกัน`);
+        } catch (err) {
+          this.saveQuizLocal();
+          toast('บันทึกลงเครื่องแล้ว แต่ส่งขึ้นคลาวด์ไม่สำเร็จ', 'error');
+          this.openDiagModal();
+        } finally {
+          this.busy = false;
+          this.render(true);
+        }
+      },
+
+      loadCloudQuiz(id) {
+        const found = this.cloudQuizzes.find(q => q.id === id);
+        if (!found) return;
+        sound.chime();
+        this.quiz = JSON.parse(JSON.stringify(found));
+        this.editIdx = 0;
+        this.saveQuizLocal();
+        toast(`📂 โหลดชุดคำถาม "${found.name}" (${found.questions.length} ข้อ) แล้ว!`);
+        this.render(true);
+      },
+
+      deleteCloudQuiz(id) {
+        const found = this.cloudQuizzes.find(q => q.id === id);
+        if (!found) return;
+        showConfirm('ลบชุดคำถามจากคลาวด์?', `ต้องการลบ "${found.name}" ออกจากคลังส่วนกลางใช่หรือไม่?`, async () => {
+          try {
+            await db.deleteQuizCloud(id);
+            if (this.quiz.id === id) this.quiz.id = null;
+            this.cloudQuizzes = await db.listQuizzes();
+            toast('🗑️ ลบชุดคำถามออกจากคลาวด์แล้ว');
+            this.render(true);
+          } catch (err) {
+            this.openDiagModal();
+          }
+        });
+      },
+
       resetDemoQuiz() {
-        showConfirm('รีเซ็ตคำถามเดโม?', 'คืนค่าชุดคำถามกลับเป็นชุดเริ่มต้น 6 ข้อ?', () => {
+        showConfirm('คืนค่าชุดคำถามหลัก?', 'คืนค่ากลับเป็นชุดคำถาม ECON PERFORMANCE 9¾ (10 ข้อ)?', () => {
           this.quiz = JSON.parse(JSON.stringify(DEFAULT_QUIZ));
           this.editIdx = 0;
           this.saveQuizLocal();
-          this.render();
+          this.render(true);
         });
       },
 
@@ -1963,14 +2172,52 @@
                     class="w-full px-3 py-1.5 rounded-xl bg-white border border-parchment-300 font-extrabold text-base text-espresso-900" />
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                  <button onclick="app.saveQuizLocal()" class="px-3 py-2 rounded-xl bg-espresso-800 text-parchment-100 text-xs font-bold hover:bg-espresso-700">💾 Save</button>
+                  <button onclick="app.saveQuizToCloud(false)" ${this.busy ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl bg-forest-600 text-parchment-50 text-xs font-extrabold hover:bg-forest-500 shadow">
+                    ☁️ บันทึกแชร์ Host
+                  </button>
+                  <button onclick="app.saveQuizToCloud(true)" ${this.busy ? 'disabled' : ''} class="px-3 py-2 rounded-xl bg-gold-500 text-espresso-900 text-xs font-extrabold hover:bg-gold-400">
+                    ➕ เซฟชุดใหม่
+                  </button>
                   <button onclick="app.exportJSON()" class="px-3 py-2 rounded-xl bg-espresso-800 text-parchment-100 text-xs font-bold hover:bg-espresso-700">📤 JSON</button>
                   <button onclick="app.triggerImportJSON()" class="px-3 py-2 rounded-xl bg-espresso-800 text-parchment-100 text-xs font-bold hover:bg-espresso-700">📥 Import</button>
-                  <button onclick="app.resetDemoQuiz()" class="px-3 py-2 rounded-xl bg-parchment-200 text-espresso-800 text-xs font-bold hover:bg-parchment-300">↺ Demo</button>
+                  <button onclick="app.resetDemoQuiz()" class="px-3 py-2 rounded-xl bg-parchment-200 text-espresso-800 text-xs font-bold hover:bg-parchment-300">↺ ชุดหลัก (10 ข้อ)</button>
                   <button onclick="app.openLiveRoom()" ${this.busy ? 'disabled' : ''} class="px-6 py-2.5 rounded-full btn-crimson font-extrabold text-sm">
                     ${this.busy ? '⏳ กำลังเปิดห้อง...' : `🚂 ${this.bi('เปิดห้องแข่ง', 'Open Live Room', true)}`}
                   </button>
                 </div>
+              </div>
+
+              <!-- Shared Cloud Quiz Library (Visible to all Hosts) -->
+              <div class="pt-2.5 border-t border-dashed border-gold-600/35 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span class="font-extrabold text-espresso-900">
+                    ☁️ คลังชุดคำถามส่วนกลางบนคลาวด์ (Host ทุกเครื่องเห็นร่วมกัน • ${this.cloudQuizzes.length} ชุด)
+                  </span>
+                  <button onclick="app.refreshCloudQuizzes(false)" class="px-2.5 py-1 rounded-full bg-parchment-200 text-espresso-900 font-bold hover:bg-parchment-300">
+                    ${this.loadingQuizzes ? '⏳ กำลังโหลด...' : '🔄 รีเฟรชคลัง'}
+                  </button>
+                </div>
+                ${this.cloudQuizzes.length === 0 ? `
+                  <div class="text-xs text-espresso-700 bg-parchment-200/60 rounded-xl px-3 py-2">
+                    ยังไม่มีชุดคำถามบนคลาวด์ — กดปุ่ม <b class="text-forest-600">☁️ บันทึกแชร์ Host</b> ด้านบนเพื่อให้เพื่อน Host เครื่องอื่นเห็นชุดคำถามนี้ทันที!
+                  </div>
+                ` : `
+                  <div class="flex flex-wrap gap-2">
+                    ${this.cloudQuizzes.map(cq => {
+                      const active = this.quiz.id && this.quiz.id === cq.id;
+                      const timeStr = cq.updatedAt ? new Date(cq.updatedAt).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) : '';
+                      return `
+                        <div class="inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1.5 rounded-full border-2 text-xs font-bold transition ${active ? 'bg-forest-600 text-white border-gold-400 shadow' : 'bg-white text-espresso-900 border-parchment-300 hover:border-gold-500'}">
+                          <button onclick="app.loadCloudQuiz('${esc(cq.id)}')" class="flex items-center gap-1.5 text-left">
+                            <span>📂 ${esc(cq.name)}</span>
+                            <span class="opacity-75 text-[10px]">(${cq.questions.length} ข้อ${timeStr ? ' • ' + timeStr : ''})</span>
+                          </button>
+                          <button onclick="app.deleteCloudQuiz('${esc(cq.id)}')" class="w-5 h-5 rounded-full flex items-center justify-center hover:bg-crimson-600 hover:text-white transition text-[10px]" title="ลบออกจากคลาวด์">✕</button>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                `}
               </div>
 
               <!-- Host BGM Quick Strip -->
@@ -2547,8 +2794,9 @@
           if (!parsed || !Array.isArray(parsed.questions)) throw new Error('Invalid');
           app.quiz = parsed;
           app.editIdx = 0;
-          app.render();
-          toast('Imported JSON 📦');
+          app.saveQuizLocal();
+          app.render(true);
+          toast('Imported JSON 📦 (กด "☁️ บันทึกแชร์ Host" เพื่อให้เพื่อนเห็นด้วยนะ!)');
         } catch (err) {
           toast('Invalid JSON file', 'error');
         }
