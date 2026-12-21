@@ -328,6 +328,7 @@
     // =========================================================================
     const HOST_PASSCODE = '9340';
     const HOST_SECRET_URL_KEY = '934'; // เข้าผ่านลิงก์ ?host=934
+    const DEFAULT_BGM_FILE = './bgm.mp3'; // วางไฟล์ชื่อ bgm.mp3 ใน GitHub คู่กับ index.html ได้เลย
 
     // =========================================================================
     // 1. CUTE VINTAGE MAGICAL EXPRESS SVGs
@@ -399,6 +400,10 @@
       bgmVolume: 0.28, // 0.0 - 1.0
       customAudio: null,
       customAudioName: '',
+      loadedAudioUrl: '',
+      sharedBgmUrl: '',
+      autoBgmReady: false,
+      shareBgmToPlayers: false,
 
       init() {
         try {
@@ -477,11 +482,92 @@
             (this.bgmEnabled ? 'bg-gold-500 text-espresso-900 shadow' : 'text-parchment-100 hover:bg-espresso-700');
         }
       },
+      async detectDefaultBgmFile() {
+        try {
+          if (!/^https?:/.test(window.location.protocol)) return;
+          const res = await fetch(DEFAULT_BGM_FILE, { method: 'HEAD' });
+          const ct = (res.headers.get('content-type') || '').toLowerCase();
+          if (res.ok && !ct.includes('text/html')) {
+            this.autoBgmReady = true;
+            if (!this.sharedBgmUrl && !this.customAudio) {
+              this.loadAudioFromUrl(DEFAULT_BGM_FILE, 'bgm.mp3 (GitHub/Vercel)', true);
+            }
+          }
+        } catch (e) {}
+      },
+      loadAudioFromUrl(url, label, silent) {
+        const clean = (url || '').trim();
+        if (!clean) return;
+        if (this.loadedAudioUrl === clean && this.customAudio) return;
+        this.stopBgmLoop();
+        if (this.customAudio && this.customAudio.src && this.customAudio.src.startsWith('blob:')) {
+          try { URL.revokeObjectURL(this.customAudio.src); } catch (e) {}
+        }
+        const audio = new Audio(clean);
+        audio.loop = true;
+        audio.volume = this.bgmVolume;
+        audio.onerror = () => {
+          if (this.loadedAudioUrl === clean) {
+            this.customAudio = null;
+            this.customAudioName = '';
+            this.loadedAudioUrl = '';
+            if (this.bgmEnabled) this.startBgmLoop();
+            this.updateBgmUI();
+          }
+        };
+        this.customAudio = audio;
+        this.loadedAudioUrl = clean;
+        this.customAudioName = label || clean.split('/').pop().split('?')[0] || 'Shared BGM';
+        if (!silent && this.bgmEnabled) this.startBgmLoop();
+        this.updateBgmUI();
+      },
+      getActiveShareableUrl() {
+        if (this.sharedBgmUrl) return this.sharedBgmUrl;
+        if (this.autoBgmReady) return DEFAULT_BGM_FILE;
+        return '';
+      },
+      async pushRoomBgmState() {
+        if (typeof app === 'undefined' || app.view !== 'host_live' || !app.roomCode) return;
+        try {
+          await db.patchRoom(app.roomCode, {
+            bgmPlaying: this.bgmEnabled,
+            shareBgmToPlayers: this.shareBgmToPlayers,
+            bgmUrl: this.getActiveShareableUrl()
+          });
+        } catch (e) {}
+      },
+      syncFromRoom(roomObj) {
+        if (!roomObj) return;
+        const shouldPlay = !!(roomObj.shareBgmToPlayers && roomObj.bgmPlaying);
+        if (shouldPlay) {
+          const targetUrl = (roomObj.bgmUrl || '').trim() || (this.autoBgmReady ? DEFAULT_BGM_FILE : '');
+          if (targetUrl && this.loadedAudioUrl !== targetUrl) {
+            this.loadAudioFromUrl(targetUrl, 'Event BGM', true);
+          } else if (!targetUrl && this.loadedAudioUrl) {
+            this.customAudio = null;
+            this.loadedAudioUrl = '';
+            this.customAudioName = '';
+          }
+          if (!this.bgmEnabled) {
+            this.bgmEnabled = true;
+            this.startBgmLoop();
+          } else if (this.customAudio && this.customAudio.paused && !this.muted) {
+            this.customAudio.play().catch(() => {});
+          }
+        } else if (this.bgmEnabled) {
+          this.bgmEnabled = false;
+          this.stopBgmLoop();
+        }
+      },
       toggleBgm() {
         this.bgmEnabled = !this.bgmEnabled;
         if (this.bgmEnabled) {
           this.init();
           if (this.muted) this.toggleMute();
+          if (!this.customAudio) {
+            const url = this.getActiveShareableUrl();
+            if (url) this.loadAudioFromUrl(url, url === DEFAULT_BGM_FILE ? 'bgm.mp3' : 'Shared MP3', true);
+          }
           this.startBgmLoop();
           toast(this.customAudioName ? `🎵 เปิดเพลง: ${this.customAudioName}` : '🎵 เปิดเพลงคลอเวทมนตร์ 9¾ แล้ว!');
         } else {
@@ -489,6 +575,7 @@
           toast('🔇 ปิดเสียงเพลงคลอแล้ว');
         }
         this.updateBgmUI();
+        this.pushRoomBgmState();
       },
       setBgmVolume(val) {
         this.bgmVolume = Math.max(0.05, Math.min(1, Number(val)));
@@ -567,22 +654,26 @@
         audio.loop = true;
         audio.volume = this.bgmVolume;
         this.customAudio = audio;
+        this.loadedAudioUrl = url;
         this.customAudioName = file.name.replace(/\.[^/.]+$/, '');
         this.bgmEnabled = true;
         if (this.muted) this.toggleMute();
         this.startBgmLoop();
         this.updateBgmUI();
-        toast(`🎵 เล่นเพลง "${this.customAudioName}" แล้ว!`);
+        toast(`🎵 เล่นเพลง "${this.customAudioName}" บนเครื่องนี้แล้ว! (หากจะแชร์ทุกเครื่อง ให้ใส่ไฟล์ bgm.mp3 ใน GitHub)`);
       },
       clearCustomBgm() {
         this.stopBgmLoop();
-        if (this.customAudio && this.customAudio.src) {
+        if (this.customAudio && this.customAudio.src && this.customAudio.src.startsWith('blob:')) {
           try { URL.revokeObjectURL(this.customAudio.src); } catch (e) {}
         }
         this.customAudio = null;
+        this.loadedAudioUrl = '';
         this.customAudioName = '';
+        this.sharedBgmUrl = '';
         if (this.bgmEnabled) this.startBgmLoop();
         this.updateBgmUI();
+        this.pushRoomBgmState();
         toast('✨ กลับมาใช้เพลงคลอเวทมนตร์ในตัวแล้ว');
       },
       tick() { this.tone(840, 'triangle', 0.06, 0.05, 0); },
@@ -840,6 +931,30 @@
         }
         try {
           await this.fetchJson(`/quizzes/${id}.json`, 'DELETE');
+        } catch (err) {
+          this.handleFailure(err);
+          throw err;
+        }
+      },
+
+      // Shared Global Settings (Shared BGM URL & Sync toggle across all devices)
+      async getSettings() {
+        if (this.mode === 'local') {
+          try { return JSON.parse(localStorage.getItem('econ934_settings') || '{}'); } catch (e) { return {}; }
+        }
+        try {
+          const data = await this.fetchJson('/settings.json', 'GET');
+          return (data && typeof data === 'object') ? data : {};
+        } catch (err) {
+          return {};
+        }
+      },
+      async saveSettings(settingsObj) {
+        try { localStorage.setItem('econ934_settings', JSON.stringify(settingsObj)); } catch (e) {}
+        if (this.mode === 'local') return settingsObj;
+        try {
+          await this.fetchJson('/settings.json', 'PATCH', settingsObj);
+          return settingsObj;
         } catch (err) {
           this.handleFailure(err);
           throw err;
@@ -1384,9 +1499,55 @@
 
         this.render();
         await db.testConnection();
+        await sound.detectDefaultBgmFile();
+        try {
+          const cfg = await db.getSettings();
+          if (cfg && typeof cfg.shareBgmToPlayers === 'boolean') {
+            sound.shareBgmToPlayers = cfg.shareBgmToPlayers;
+          }
+          if (cfg && cfg.bgmUrl) {
+            sound.sharedBgmUrl = cfg.bgmUrl;
+            sound.loadAudioFromUrl(cfg.bgmUrl, 'Shared MP3', true);
+          }
+        } catch (e) {}
         if (this.isHostAuthorized) {
           await this.refreshCloudQuizzes(true);
         }
+        this.render(true);
+      },
+
+      async toggleShareBgmToPlayers() {
+        sound.shareBgmToPlayers = !sound.shareBgmToPlayers;
+        try {
+          await db.saveSettings({ shareBgmToPlayers: sound.shareBgmToPlayers });
+        } catch (e) {}
+        sound.pushRoomBgmState();
+        toast(sound.shareBgmToPlayers
+          ? '📢 เปิดแชร์เพลงให้มือถือผู้เล่นทุกเครื่องแล้ว!'
+          : '🔈 เปลี่ยนเป็นเปิดเพลงเฉพาะจอ Host แล้ว (เสียงไม่ตีกัน)');
+        this.render(true);
+      },
+
+      async saveSharedBgmUrl() {
+        const inp = document.getElementById('shared-bgm-url-input');
+        const url = (inp ? inp.value : '').trim();
+        sound.sharedBgmUrl = url;
+        if (url) {
+          sound.loadAudioFromUrl(url, 'Shared MP3', true);
+        } else if (sound.autoBgmReady) {
+          sound.loadAudioFromUrl(DEFAULT_BGM_FILE, 'bgm.mp3 (GitHub/Vercel)', true);
+        } else {
+          sound.clearCustomBgm();
+        }
+        try {
+          await db.saveSettings({ bgmUrl: url, shareBgmToPlayers: sound.shareBgmToPlayers });
+          sound.pushRoomBgmState();
+          sound.chime();
+          toast(url ? '☁️ บันทึกลิงก์เพลงให้ทุกเครื่องเรียบร้อย!' : '☁️ ล้างลิงก์เพลงแล้ว (ใช้ bgm.mp3 หรือเพลงในตัว)');
+        } catch (err) {
+          this.openDiagModal();
+        }
+        this.render(true);
       },
 
       // -----------------------------------------------------------------------
@@ -1590,6 +1751,9 @@
           questions: this.quiz.questions,
           players: {},
           answers: {},
+          bgmPlaying: sound.bgmEnabled,
+          shareBgmToPlayers: sound.shareBgmToPlayers,
+          bgmUrl: sound.getActiveShareableUrl(),
           createdAt: Date.now()
         };
 
@@ -1673,6 +1837,11 @@
               if (Object.keys(qAns).length >= this.players.length) {
                 this.hostReveal();
               }
+            }
+
+            // Sync Host BGM to Player devices when Host enabled "Share BGM to Players"
+            if (!isHost) {
+              sound.syncFromRoom(data);
             }
 
             this.render(false);
@@ -1945,6 +2114,7 @@
       // PLAYER ACTIONS (JOIN & ANSWER)
       // -----------------------------------------------------------------------
       async joinRoom() {
+        sound.init(); // Unlock mobile browser audio on tap so shared BGM can play
         const code = (document.getElementById('join-pin')?.value || this.joinRoomCode || '').trim();
         const name = (document.getElementById('join-name')?.value || this.joinTeamName || '').trim();
         if (!/^\d{4}$/.test(code)) return toast(this.lang === 'en' ? 'Enter a 4-digit Room Code' : 'กรุณากรอกรหัสห้อง 4 หลัก', 'error');
@@ -2221,24 +2391,42 @@
               </div>
 
               <!-- Host BGM Quick Strip -->
-              <div class="pt-2.5 border-t border-dashed border-gold-600/35 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="font-extrabold text-espresso-800">🎵 เพลงคลอบนจอ Host:</span>
-                  <button onclick="sound.toggleBgm(); app.render(true);" class="px-3 py-1 rounded-full font-bold ${sound.bgmEnabled ? 'bg-forest-600 text-white' : 'bg-parchment-200 text-espresso-900'}">
-                    ${sound.bgmEnabled ? '⏸️ กำลังเปิดเพลง' : '▶️ เปิดเพลงคลอเวทมนตร์'}
-                  </button>
-                  <button onclick="sound.triggerCustomBgmUpload()" class="px-3 py-1 rounded-full bg-espresso-800 text-gold-300 font-bold hover:bg-espresso-700">
-                    📂 อัปโหลดไฟล์ MP3 ของตัวเอง
-                  </button>
-                  ${sound.customAudioName ? `
-                    <span class="font-bold text-crimson-600 truncate max-w-[160px]">🎶 ${esc(sound.customAudioName)}</span>
-                    <button onclick="sound.clearCustomBgm(); app.render(true);" class="text-espresso-700 underline font-bold">ใช้เพลงในตัว</button>
-                  ` : ''}
+              <div class="pt-2.5 border-t border-dashed border-gold-600/35 space-y-2.5 text-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-extrabold text-espresso-800">🎵 เพลงคลอ (BGM):</span>
+                    <button onclick="sound.toggleBgm(); app.render(true);" class="px-3 py-1 rounded-full font-bold ${sound.bgmEnabled ? 'bg-forest-600 text-white' : 'bg-parchment-200 text-espresso-900'}">
+                      ${sound.bgmEnabled ? '⏸️ กำลังเปิดเพลง' : '▶️ เปิดเพลงคลอ'}
+                    </button>
+                    <button onclick="app.toggleShareBgmToPlayers()" class="px-3 py-1 rounded-full font-bold border ${sound.shareBgmToPlayers ? 'bg-crimson-600 text-white border-gold-400' : 'bg-white text-espresso-800 border-parchment-300'}">
+                      ${sound.shareBgmToPlayers ? '📢 แชร์เพลงให้ผู้เล่น: ON' : '🔈 แชร์ให้ผู้เล่น: OFF (ดังเฉพาะ Host)'}
+                    </button>
+                    <button onclick="sound.triggerCustomBgmUpload()" class="px-3 py-1 rounded-full bg-espresso-800 text-gold-300 font-bold hover:bg-espresso-700">
+                      📂 ลองไฟล์ในเครื่อง
+                    </button>
+                    ${sound.customAudioName ? `
+                      <span class="font-bold text-crimson-600 truncate max-w-[170px]">🎶 ${esc(sound.customAudioName)}</span>
+                      <button onclick="sound.clearCustomBgm(); app.render(true);" class="text-espresso-700 underline font-bold">ใช้เพลงในตัว</button>
+                    ` : ''}
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="font-bold text-espresso-700">🔊 ความดังเพลง</span>
+                    <input type="range" min="0.05" max="1" step="0.05" value="${sound.bgmVolume}"
+                      oninput="sound.setBgmVolume(this.value)" class="w-24 accent-crimson-600 cursor-pointer" />
+                  </div>
                 </div>
-                <div class="flex items-center gap-2">
-                  <span class="font-bold text-espresso-700">🔊 ความดังเพลง</span>
-                  <input type="range" min="0.05" max="1" step="0.05" value="${sound.bgmVolume}"
-                    oninput="sound.setBgmVolume(this.value)" class="w-24 accent-crimson-600 cursor-pointer" />
+
+                <!-- Put-Once Shared BGM Setup (GitHub bgm.mp3 or Direct MP3 URL) -->
+                <div class="flex flex-wrap items-center gap-2 bg-parchment-200/70 p-2 rounded-xl">
+                  <span class="font-bold text-espresso-800 shrink-0">
+                    ${sound.autoBgmReady ? '✅ พบไฟล์ bgm.mp3 ในเว็บแล้ว (ทุกเครื่องใช้ร่วมกันอัตโนมัติ)' : '🌐 ใส่เพลงครั้งเดียวให้ทุกเครื่องได้ยิน:'}
+                  </span>
+                  <input id="shared-bgm-url-input" type="url" value="${esc(sound.sharedBgmUrl)}"
+                    placeholder="วางลิงก์ไฟล์ .mp3 ตรง (หรืออัปไฟล์ชื่อ bgm.mp3 ไว้ใน GitHub คู่กับ index.html)"
+                    class="flex-1 min-w-[200px] px-2.5 py-1 rounded-lg bg-white border border-parchment-300 text-xs font-semibold text-espresso-900" />
+                  <button onclick="app.saveSharedBgmUrl()" class="px-3 py-1 rounded-lg bg-forest-600 text-white font-extrabold hover:bg-forest-500">
+                    ☁️ บันทึกเพลงให้ทุกเครื่อง
+                  </button>
                 </div>
               </div>
             </div>
