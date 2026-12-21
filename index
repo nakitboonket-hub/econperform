@@ -1,0 +1,1957 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ECON PERFORMANCE — 9¾ End of the F.Line</title>
+
+  <!-- Google Fonts: Vintage Magical Headings + Clean Prompt for Thai & English -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Prompt:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- QRCode.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Canvas Confetti CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            magic: ['"Cinzel Decorative"', '"Playfair Display"', 'serif'],
+            serif: ['"Playfair Display"', 'serif'],
+            sans: ['Prompt', 'sans-serif'],
+          },
+          colors: {
+            parchment: {
+              50: '#FFFDF8',
+              100: '#FDF6E7',
+              200: '#F4E6C8',
+              300: '#E5CFA3',
+            },
+            crimson: {
+              500: '#B22930',
+              600: '#8F1D24',
+              700: '#6D1318',
+            },
+            gold: {
+              300: '#F2D591',
+              400: '#E3B962',
+              500: '#D4A048',
+              600: '#B07F2A',
+            },
+            espresso: {
+              700: '#4A2E26',
+              800: '#37221C',
+              900: '#2A1A17',
+              950: '#1F1412',
+            },
+            forest: {
+              500: '#39805E',
+              600: '#2F6B4F',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0; padding: 0; min-height: 100vh;
+      font-family: 'Prompt', sans-serif;
+      color: #2A1A17;
+      background-color: #1F1412;
+      background-image:
+        radial-gradient(circle at 82% 10%, rgba(212, 160, 72, 0.16) 0%, transparent 42%),
+        radial-gradient(circle at 14% 88%, rgba(143, 29, 36, 0.22) 0%, transparent 45%),
+        radial-gradient(rgba(253, 246, 231, 0.12) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 38px 38px;
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+
+    /* Warm Parchment Card */
+    .stamp-card {
+      background-color: #FDF6E7;
+      border-radius: 20px;
+      border: 2px solid #D4A048;
+      box-shadow:
+        0 14px 36px rgba(12, 6, 4, 0.45),
+        inset 0 0 0 5px #FFFDF8,
+        inset 0 0 0 6.5px rgba(212, 160, 72, 0.32);
+      position: relative;
+    }
+
+    /* Scalloped Postage Stamp Card */
+    .stamp-scallop {
+      position: relative;
+      background-color: #FDF6E7;
+      border-radius: 18px;
+      border: 2px solid #D4A048;
+      box-shadow: 0 16px 40px rgba(12, 6, 4, 0.5);
+    }
+    .stamp-scallop::before {
+      content: "";
+      position: absolute;
+      inset: -6px;
+      border-radius: 22px;
+      background-image:
+        radial-gradient(circle at 10px 0, #FDF6E7 4.5px, transparent 5px),
+        radial-gradient(circle at 10px 100%, #FDF6E7 4.5px, transparent 5px);
+      background-size: 20px 100%;
+      background-repeat: repeat-x;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .stamp-scallop > * { position: relative; z-index: 1; }
+
+    /* Buttons */
+    .btn-crimson {
+      background: linear-gradient(180deg, #B22930 0%, #8F1D24 100%);
+      color: #FDF6E7;
+      border: 2px solid #E3B962;
+      box-shadow: 0 5px 0 #5E1015, 0 10px 18px rgba(0, 0, 0, 0.3);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    .btn-crimson:hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-1px); }
+    .btn-crimson:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #5E1015; }
+    .btn-crimson:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #EBC46E 0%, #D4A048 100%);
+      color: #2A1A17;
+      border: 2px solid #FFFDF8;
+      box-shadow: 0 5px 0 #8E6520, 0 10px 16px rgba(0, 0, 0, 0.25);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    .btn-gold:hover:not(:disabled) { filter: brightness(1.05); transform: translateY(-1px); }
+    .btn-gold:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #8E6520; }
+    .btn-gold:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    /* 4 Vintage Choice Cards (Crimson ▲, Royal Navy ◆, Golden Ochre ●, Forest Green ■) */
+    .choice-card {
+      border-radius: 18px;
+      border: 2.5px solid rgba(255, 253, 248, 0.85);
+      box-shadow: 0 6px 0 rgba(20, 10, 8, 0.42), 0 10px 18px rgba(0, 0, 0, 0.25);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    .choice-card:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-2px); }
+    .choice-card:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 rgba(20, 10, 8, 0.42); }
+
+    .choice-0 { background: linear-gradient(145deg, #B22930, #8F1D24); }
+    .choice-1 { background: linear-gradient(145deg, #2E5A88, #1E3F63); }
+    .choice-2 { background: linear-gradient(145deg, #CE942B, #A47218); }
+    .choice-3 { background: linear-gradient(145deg, #367B5A, #265941); }
+
+    .correct-glow {
+      box-shadow: 0 0 0 4px #D4A048, 0 0 28px rgba(212, 160, 72, 0.65);
+    }
+
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .anim-float { animation: floatSoft 3.6s ease-in-out infinite; }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.95) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .anim-pop { animation: popIn 0.24s ease-out forwards; }
+
+    #lobby-qr img, #lobby-qr canvas {
+      margin: 0 auto;
+      border-radius: 10px;
+      border: 4px solid #FFFDF8;
+    }
+  </style>
+</head>
+<body class="selection:bg-gold-300 selection:text-espresso-900">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-espresso-950/92 backdrop-blur-md border-b border-gold-500/40">
+    <div class="max-w-6xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
+      <!-- Brand -->
+      <button onclick="app.confirmGoHome()" class="flex items-center gap-2.5 text-left">
+        <div class="w-9 h-9 rounded-full bg-crimson-600 border-2 border-gold-400 flex items-center justify-center shrink-0 shadow">
+          <span class="font-magic font-bold text-xs text-parchment-100">9¾</span>
+        </div>
+        <div class="leading-tight">
+          <div class="font-magic font-bold text-xs sm:text-sm text-gold-300 tracking-wide">ECON PERFORMANCE</div>
+          <div class="font-serif italic text-[11px] text-parchment-200/85">9¾ End of the F.Line • 26 Dec 2026</div>
+        </div>
+      </button>
+
+      <!-- Right Controls: RTDB Status + Language + Mute -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <!-- Firebase RTDB Connection Status -->
+        <button id="rtdb-status-btn" onclick="app.openRulesModal()" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-espresso-800 border border-gold-500/35 text-[11px] font-semibold text-parchment-100 hover:bg-espresso-700" title="Firebase RTDB Status">
+          <span id="rtdb-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="rtdb-label" class="hidden sm:inline">Connecting...</span>
+        </button>
+
+        <!-- Bilingual Toggle -->
+        <div id="lang-switcher" class="flex items-center bg-espresso-800 border border-gold-500/40 rounded-full p-0.5 text-[11px] font-bold"></div>
+
+        <!-- Mute Toggle -->
+        <button onclick="sound.toggleMute()" id="mute-btn" class="w-8 h-8 rounded-full bg-espresso-800 border border-gold-500/40 text-parchment-100 flex items-center justify-center hover:bg-espresso-700 text-sm" title="Mute / Unmute">
+          🔊
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main App Container -->
+  <main id="app-root" class="max-w-6xl mx-auto px-3 sm:px-5 py-5 sm:py-8 min-h-[calc(100vh-64px)]"></main>
+
+  <!-- Full-Screen Secret Word Modal (For Charades Actor) -->
+  <div id="actor-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-950/96 backdrop-blur-md p-4">
+    <div class="max-w-2xl w-full stamp-scallop p-7 sm:p-12 text-center anim-pop">
+      <div class="inline-block px-4 py-1.5 rounded-full bg-crimson-600 text-parchment-100 text-xs sm:text-sm font-bold mb-3">
+        🎭 สำหรับคนใบ้เท่านั้น / FOR ACTOR ONLY
+      </div>
+      <p class="text-xs sm:text-sm font-semibold text-crimson-600 mb-5">
+        ห้ามพูด! ห้ามทำเสียง! • No talking or sound effects!
+      </p>
+      <div class="p-6 sm:p-8 rounded-2xl bg-parchment-200/85 border-2 border-dashed border-gold-600/70 my-4 space-y-3">
+        <div id="actor-word-th" class="text-3xl sm:text-5xl font-extrabold text-espresso-900 leading-tight"></div>
+        <div id="actor-word-en" class="text-xl sm:text-3xl font-bold text-espresso-700 leading-tight"></div>
+      </div>
+      <button onclick="app.closeActorModal()" class="mt-5 w-full sm:w-auto px-10 py-3.5 rounded-full btn-crimson font-extrabold text-lg">
+        🙈 ปิดซ่อนคำใบ้ / Hide Secret Word
+      </button>
+    </div>
+  </div>
+
+  <!-- Firebase RTDB Rules Helper Modal -->
+  <div id="rules-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="max-w-lg w-full stamp-card p-6 sm:p-7 anim-pop space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 class="text-lg font-extrabold text-espresso-900">🔌 สถานะฐานข้อมูล Firebase RTDB</h3>
+          <p class="text-xs text-espresso-700">Firebase Realtime Database Connection & Rules</p>
+        </div>
+        <button onclick="app.closeRulesModal()" class="text-espresso-700 hover:text-crimson-600 font-bold text-lg">✕</button>
+      </div>
+      <div id="rules-status-detail" class="p-3 rounded-xl bg-parchment-200 text-xs font-semibold text-espresso-900"></div>
+      <div class="text-xs text-espresso-800 space-y-1.5">
+        <p class="font-bold">หากขึ้นสีแดง (Permission Denied) ให้ตั้งค่า Rules ใน Firebase Console → Realtime Database → Rules เป็น:</p>
+        <p class="text-[11px] opacity-80">If you see a Permission Error, paste this in Firebase Console → Realtime Database → Rules and click Publish:</p>
+        <pre class="p-3 rounded-xl bg-espresso-950 text-gold-300 text-xs overflow-x-auto select-all">{
+  "rules": {
+    ".read": true,
+    ".write": true
+  }
+}</pre>
+      </div>
+      <div class="flex justify-end">
+        <button onclick="app.closeRulesModal()" class="px-5 py-2 rounded-full btn-crimson text-xs font-bold">ปิด / Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Confirm Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="max-w-sm w-full stamp-card p-6 anim-pop">
+      <h3 id="confirm-title" class="text-lg font-extrabold text-espresso-900 mb-1.5"></h3>
+      <p id="confirm-msg" class="text-sm text-espresso-700 mb-5"></p>
+      <div class="flex justify-end gap-2">
+        <button id="confirm-cancel" class="px-4 py-2 rounded-full bg-parchment-200 text-espresso-900 text-sm font-bold hover:bg-parchment-300">Cancel</button>
+        <button id="confirm-ok" class="px-5 py-2 rounded-full btn-crimson text-sm font-bold">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-root" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 items-center w-[92%] max-w-md pointer-events-none"></div>
+
+  <!-- Hidden JSON Import Input -->
+  <input type="file" id="json-import-input" accept=".json" class="hidden" />
+
+  <!-- Application Script (Firebase RTDB Modular SDK v10) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getDatabase, ref, set, get, update, remove, onValue
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    // =========================================================================
+    // 1. FIREBASE REALTIME DATABASE INITIALIZATION
+    // =========================================================================
+    const firebaseConfig = {
+      databaseURL: "https://econperfume-default-rtdb.asia-southeast1.firebasedatabase.app/"
+    };
+
+    const fbApp = initializeApp(firebaseConfig);
+    const db = getDatabase(fbApp);
+
+    let rtdbState = 'connecting'; // 'connected' | 'connecting' | 'error'
+    let rtdbErrorMsg = '';
+
+    function updateRtdbUI(state, msg = '') {
+      rtdbState = state;
+      rtdbErrorMsg = msg;
+      const dot = document.getElementById('rtdb-dot');
+      const label = document.getElementById('rtdb-label');
+      if (!dot || !label) return;
+      if (state === 'connected') {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+        label.textContent = 'RTDB Online';
+      } else if (state === 'connecting') {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
+        label.textContent = 'Connecting...';
+      } else {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping';
+        label.textContent = 'DB Error (Click)';
+      }
+    }
+
+    onValue(ref(db, '.info/connected'), (snap) => {
+      if (snap.val() === true) {
+        if (rtdbState !== 'error') updateRtdbUI('connected');
+      } else {
+        if (rtdbState !== 'error') updateRtdbUI('connecting');
+      }
+    });
+
+    function handleDbError(err) {
+      console.error('Firebase RTDB Error:', err);
+      const msg = err?.message || String(err);
+      updateRtdbUI('error', msg);
+      if (msg.toLowerCase().includes('permission')) {
+        app.openRulesModal();
+      } else {
+        toast('เกิดข้อผิดพลาดในการเชื่อมต่อฐานข้อมูล / DB Error', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 2. INLINE CUTE VINTAGE SVGs
+    // =========================================================================
+    const OWL_SVG = `
+      <svg width="64" height="64" viewBox="0 0 80 80" fill="none" class="anim-float">
+        <ellipse cx="40" cy="46" rx="22" ry="22" fill="#FDF6E7" stroke="#2A1A17" stroke-width="2.5"/>
+        <ellipse cx="40" cy="52" rx="13" ry="11" fill="#FFFDF8"/>
+        <path d="M20 42 C11 48 13 60 22 57 Z" fill="#D4A048" stroke="#2A1A17" stroke-width="2"/>
+        <path d="M60 42 C69 48 67 60 58 57 Z" fill="#D4A048" stroke="#2A1A17" stroke-width="2"/>
+        <circle cx="32" cy="36" r="7.5" fill="#FFFDF8" stroke="#2A1A17" stroke-width="2"/>
+        <circle cx="48" cy="36" r="7.5" fill="#FFFDF8" stroke="#2A1A17" stroke-width="2"/>
+        <circle cx="32" cy="36" r="3.5" fill="#2A1A17"/>
+        <circle cx="48" cy="36" r="3.5" fill="#2A1A17"/>
+        <circle cx="33.2" cy="34.5" r="1.2" fill="#FFFDF8"/>
+        <circle cx="49.2" cy="34.5" r="1.2" fill="#FFFDF8"/>
+        <path d="M37 41 L43 41 L40 46 Z" fill="#D4A048" stroke="#2A1A17" stroke-width="1.5"/>
+        <rect x="31" y="49" width="18" height="12" rx="2" fill="#F4E6C8" stroke="#8F1D24" stroke-width="1.5"/>
+        <circle cx="40" cy="55" r="3" fill="#8F1D24"/>
+      </svg>
+    `;
+
+    const TRAIN_SVG = `
+      <svg width="68" height="36" viewBox="0 0 86 44" fill="none">
+        <text x="10" y="12" font-size="9" fill="#F2D591">★</text>
+        <text x="20" y="9" font-size="7" fill="#FDF6E7">✦</text>
+        <rect x="16" y="17" width="44" height="17" rx="4" fill="#8F1D24" stroke="#E3B962" stroke-width="2"/>
+        <rect x="42" y="9" width="18" height="12" rx="3" fill="#6D1318" stroke="#E3B962" stroke-width="2"/>
+        <rect x="46" y="12" width="9" height="6" rx="1" fill="#FDF6E7"/>
+        <rect x="20" y="9" width="6" height="8" rx="1" fill="#2A1A17"/>
+        <text x="22" y="29" font-size="8" font-weight="bold" fill="#F2D591">9¾</text>
+        <circle cx="24" cy="36" r="4" fill="#2A1A17" stroke="#E3B962" stroke-width="1.8"/>
+        <circle cx="38" cy="36" r="4" fill="#2A1A17" stroke="#E3B962" stroke-width="1.8"/>
+        <circle cx="52" cy="36" r="4" fill="#2A1A17" stroke="#E3B962" stroke-width="1.8"/>
+      </svg>
+    `;
+
+    // =========================================================================
+    // 3. SUBTLE WEB AUDIO CHIMES
+    // =========================================================================
+    const sound = {
+      ctx: null,
+      muted: false,
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      },
+      toggleMute() {
+        this.muted = !this.muted;
+        const btn = document.getElementById('mute-btn');
+        if (btn) btn.textContent = this.muted ? '🔇' : '🔊';
+        if (!this.muted) this.chime();
+      },
+      tone(freq, type = 'sine', dur = 0.16, vol = 0.08, delay = 0) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(g); g.connect(this.ctx.destination);
+        osc.start(t); osc.stop(t + dur);
+      },
+      tick() { this.tone(840, 'triangle', 0.06, 0.05); },
+      chime() { [523.25, 659.25, 783.99].forEach((f, i) => this.tone(f, 'sine', 0.24, 0.07, i * 0.06)); },
+      correct() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 'triangle', 0.28, 0.09, i * 0.07)); },
+      wrong() { this.tone(280, 'sine', 0.18, 0.08, 0); this.tone(215, 'sine', 0.24, 0.07, 0.14); },
+      fanfare() { [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5].forEach((f, i) => this.tone(f, 'triangle', 0.3, 0.1, i * 0.11)); }
+    };
+    window.sound = sound;
+
+    // =========================================================================
+    // 4. CONSTANTS, AVATARS, DEMO DECK (3 QUIZ + 3 CHARADES)
+    // =========================================================================
+    const AVATARS = ['🦉', '🚂', '🪄', '✨', '🎩', '📜', '🦊', '🐱', '🐻', '🐼', '🦁', '🐰'];
+    const CHOICE_SHAPES = ['▲', '◆', '●', '■'];
+    const CHOICE_LETTERS = ['A', 'B', 'C', 'D'];
+    const DEMO_BOT_POOL = [
+      { name: 'CMU Owls', avatar: '🦉' },
+      { name: 'ชาไข่มุก 9¾', avatar: '🐻' },
+      { name: 'Supply Squad', avatar: '🦊' },
+      { name: 'ทีมตื่นสาย', avatar: '🐱' },
+      { name: 'Golden GDP', avatar: '🦁' },
+      { name: 'Express 5972', avatar: '🚂' },
+      { name: 'Panda Profit', avatar: '🐼' },
+      { name: 'Magic Bunnies', avatar: '🐰' }
+    ];
+
+    const DEFAULT_QUIZ = {
+      id: 'econ_934_demo',
+      name: 'ECON PERFORMANCE 9¾ Demo',
+      questions: [
+        {
+          type: 'quiz',
+          question_th: 'ถ้าอุปสงค์ (Demand) ชาไข่มุกหน้า มช. พุ่งสูงขึ้น แต่ร้านมีของเท่าเดิม ราคาจะเป็นอย่างไร?',
+          question_en: 'If demand for bubble tea near CMU surges while supply stays constant, what happens to the price?',
+          secret_th: '',
+          secret_en: '',
+          choices: [
+            { th: 'ราคาจะสูงขึ้น', en: 'Price increases' },
+            { th: 'ราคาจะลดลง', en: 'Price decreases' },
+            { th: 'ราคาเท่าเดิมตลอดไป', en: 'Price stays the same' },
+            { th: 'ร้านแจกฟรีทันที', en: 'It becomes free' }
+          ],
+          correctIndex: 0,
+          timer: 20,
+          doublePoints: false
+        },
+        {
+          type: 'charades',
+          question_th: 'ทายคำจากท่าทาง! (ชีวิตเด็กมหาลัย)',
+          question_en: 'Guess the Charades! (Campus Life)',
+          secret_th: 'ตื่นสายตอนเรียนคาบ 8 โมงเช้า',
+          secret_en: 'Oversleeping for an 8 AM class',
+          choices: [
+            { th: 'วิ่งหนีฝนหน้าตึกเรียน', en: 'Running from rain on campus' },
+            { th: 'ตื่นสายตอนเรียนคาบ 8 โมงเช้า', en: 'Oversleeping for an 8 AM class' },
+            { th: 'ลืมเอาเครื่องคิดเลขเข้าห้องสอบ', en: 'Forgetting a calculator for the exam' },
+            { th: 'แอบหลับในห้องสมุด', en: 'Napping in the library' }
+          ],
+          correctIndex: 1,
+          timer: 30,
+          doublePoints: false
+        },
+        {
+          type: 'quiz',
+          question_th: 'ค่าเสียโอกาส (Opportunity Cost) ของการมางาน ECON PERFORMANCE คืนนี้คืออะไร?',
+          question_en: 'What is the Opportunity Cost of attending ECON PERFORMANCE tonight?',
+          secret_th: '',
+          secret_en: '',
+          choices: [
+            { th: 'ราคาตั๋วรถไฟ 9¾', en: 'The price of the 9¾ ticket' },
+            { th: 'ทางเลือกที่ดีที่สุดรองลงมาที่เราสละไป', en: 'The next best alternative given up' },
+            { th: 'จำนวนเพื่อนที่มางานทั้งหมด', en: 'Total number of friends here' },
+            { th: 'ไม่มีค่าเสียโอกาสเลย', en: 'Zero opportunity cost' }
+          ],
+          correctIndex: 1,
+          timer: 20,
+          doublePoints: false
+        },
+        {
+          type: 'charades',
+          question_th: 'ทายคำจากท่าทาง! (เศรษฐศาสตร์ใกล้ตัว)',
+          question_en: 'Guess the Charades! (Everyday Economics)',
+          secret_th: 'เงินเฟ้อจนของแพงขึ้นทุกอย่าง',
+          secret_en: 'Inflation making everything expensive',
+          choices: [
+            { th: 'เงินเฟ้อจนของแพงขึ้นทุกอย่าง', en: 'Inflation making everything expensive' },
+            { th: 'กดรับส่วนลดแฟลชเซลล์ไม่ทัน', en: 'Missing a flash sale coupon' },
+            { th: 'ต่อราคาของที่ตลาดนัด', en: 'Bargaining at a night market' },
+            { th: 'หยอดกระปุกออมสินทุกวัน', en: 'Saving coins in a piggy bank' }
+          ],
+          correctIndex: 0,
+          timer: 30,
+          doublePoints: false
+        },
+        {
+          type: 'quiz',
+          question_th: 'ขบวนรถไฟชานชาลา 9¾ ในงาน ECON PERFORMANCE จัดขึ้นในวันที่เท่าไหร่?',
+          question_en: 'On what date does the ECON PERFORMANCE 9¾ Express take place?',
+          secret_th: '',
+          secret_en: '',
+          choices: [
+            { th: '24 ธันวาคม 2026', en: '24 December 2026' },
+            { th: '25 ธันวาคม 2026', en: '25 December 2026' },
+            { th: '26 ธันวาคม 2026', en: '26 December 2026' },
+            { th: '31 ธันวาคม 2026', en: '31 December 2026' }
+          ],
+          correctIndex: 2,
+          timer: 15,
+          doublePoints: false
+        },
+        {
+          type: 'charades',
+          question_th: 'ทายคำจากท่าทาง! (รอบสุดท้าย x2 คะแนน)',
+          question_en: 'Guess the Charades! (Final Round x2 Points)',
+          secret_th: 'ลุ้นเกรดออกตอนเที่ยงคืน',
+          secret_en: 'Checking final grades at midnight',
+          choices: [
+            { th: 'ปั่นงานกลุ่มก่อนส่ง 5 นาที', en: 'Finishing group work 5 mins before deadline' },
+            { th: 'จองตั๋วรถไฟไม่ทัน', en: 'Missing the last train' },
+            { th: 'ดูซีรีส์โต้รุ่งก่อนสอบ', en: 'Binge-watching a series before finals' },
+            { th: 'ลุ้นเกรดออกตอนเที่ยงคืน', en: 'Checking final grades at midnight' }
+          ],
+          correctIndex: 3,
+          timer: 30,
+          doublePoints: true
+        }
+      ]
+    };
+
+    // =========================================================================
+    // 5. HELPERS (Escape, Toast, Confirm, Confetti, Free MyMemory Translate)
+    // =========================================================================
+    function esc(s = '') {
+      return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    function toast(msg, type = 'gold') {
+      const root = document.getElementById('toast-root');
+      const el = document.createElement('div');
+      const cls = type === 'error'
+        ? 'bg-crimson-600 text-parchment-100 border-gold-300'
+        : 'bg-espresso-900 text-gold-300 border-gold-500';
+      el.className = `pointer-events-auto px-4 py-2 rounded-full border-2 shadow-xl text-sm font-bold text-center anim-pop ${cls}`;
+      el.textContent = msg;
+      root.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 250);
+      }, 2600);
+    }
+
+    function showConfirm(title, msg, onOk) {
+      const m = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-msg').textContent = msg;
+      m.classList.remove('hidden'); m.classList.add('flex');
+      const close = () => { m.classList.add('hidden'); m.classList.remove('flex'); };
+      document.getElementById('confirm-cancel').onclick = close;
+      document.getElementById('confirm-ok').onclick = () => { close(); onOk(); };
+    }
+
+    function fireConfetti() {
+      if (typeof confetti !== 'function') return;
+      confetti({
+        particleCount: 95,
+        spread: 80,
+        origin: { y: 0.6 },
+        colors: ['#D4A048', '#FDF6E7', '#B22930', '#2E5A88', '#2F6B4F']
+      });
+    }
+
+    // Free MyMemory Translation API (No API key needed, works on Netlify/Vercel)
+    async function translateTextMyMemory(text, langpair) {
+      const trimmed = (text || '').trim();
+      if (!trimmed) return '';
+      const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(trimmed)}&langpair=${langpair}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      return data?.responseData?.translatedText || trimmed;
+    }
+
+    // Player Session Persistence (Auto-reconnect on refresh)
+    const SESS_KEY = 'econ934_player_session';
+    function savePlayerSession(obj) { try { sessionStorage.setItem(SESS_KEY, JSON.stringify(obj)); } catch (e) {} }
+    function loadPlayerSession() { try { const r = sessionStorage.getItem(SESS_KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+    function clearPlayerSession() { try { sessionStorage.removeItem(SESS_KEY); } catch (e) {} }
+
+    // =========================================================================
+    // 6. MAIN APPLICATION CONTROLLER
+    // =========================================================================
+    const app = {
+      view: 'landing', // landing | studio | host_live | player_live
+      lang: 'both',    // 'both' | 'th' | 'en'
+      quiz: JSON.parse(JSON.stringify(DEFAULT_QUIZ)),
+      savedQuizzes: [],
+      editIdx: 0,
+      translating: false,
+
+      // Player Join Form
+      selectedAvatar: AVATARS[0],
+      joinPinInput: '',
+      joinNameInput: '',
+
+      // Live Room State
+      pin: null,
+      room: null,
+      teams: [],
+      answersByQ: {}, // { [qIndex]: { [teamId]: answerObj } }
+      teamId: null,
+      myTeamName: '',
+      myAvatar: AVATARS[0],
+
+      // Cleanup & Timers
+      unsubRoom: null,
+      timerInterval: null,
+      timeLeft: 0,
+      lastStatus: null,
+      lastQIndex: -1,
+      botCounter: 0,
+
+      // Bilingual Helper
+      bi(th, en, inline = false) {
+        const thT = esc(th || en || '');
+        const enT = esc(en || th || '');
+        if (this.lang === 'th') return thT;
+        if (this.lang === 'en') return enT;
+        if (inline) return `${thT} <span class="opacity-75 font-normal">/ ${enT}</span>`;
+        return `<span class="block">${thT}</span><span class="block text-[0.78em] opacity-80 font-medium mt-0.5">${enT}</span>`;
+      },
+
+      setLang(l) {
+        this.lang = l;
+        this.render();
+      },
+
+      renderLangSwitcher() {
+        const el = document.getElementById('lang-switcher');
+        if (!el) return;
+        const opts = [
+          { id: 'both', label: '🌐 TH+EN' },
+          { id: 'th', label: '🇹🇭 ไทย' },
+          { id: 'en', label: '🇬🇧 EN' }
+        ];
+        el.innerHTML = opts.map(o => `
+          <button onclick="app.setLang('${o.id}')"
+            class="px-2.5 py-1 rounded-full transition ${this.lang === o.id ? 'bg-gold-500 text-espresso-900 shadow' : 'text-parchment-200 hover:text-white'}">
+            ${o.label}
+          </button>
+        `).join('');
+      },
+
+      openRulesModal() {
+        const m = document.getElementById('rules-modal');
+        const detail = document.getElementById('rules-status-detail');
+        if (detail) {
+          detail.innerHTML = rtdbState === 'connected'
+            ? `✅ เชื่อมต่อกับ <b>econperfume-default-rtdb</b> เรียบร้อยแล้ว!`
+            : rtdbState === 'connecting'
+            ? `⏳ กำลังเชื่อมต่อกับ Firebase Realtime Database...`
+            : `❌ ข้อผิดพลาด: ${esc(rtdbErrorMsg || 'Permission Denied')}`;
+        }
+        m.classList.remove('hidden'); m.classList.add('flex');
+      },
+      closeRulesModal() {
+        const m = document.getElementById('rules-modal');
+        m.classList.add('hidden'); m.classList.remove('flex');
+      },
+
+      cleanupRoomListener() {
+        if (this.unsubRoom) {
+          try { this.unsubRoom(); } catch (e) {}
+          this.unsubRoom = null;
+        }
+        if (this.timerInterval) {
+          clearInterval(this.timerInterval);
+          this.timerInterval = null;
+        }
+      },
+
+      confirmGoHome() {
+        if (this.view === 'landing') return;
+        if (this.view === 'host_live' || this.view === 'player_live') {
+          showConfirm(
+            this.lang === 'en' ? 'Leave Live Room?' : 'ออกจากห้องเกม?',
+            this.lang === 'en' ? 'Return to the landing page?' : 'ต้องการออกจากห้องและกลับหน้าแรกใช่หรือไม่?',
+            () => {
+              this.cleanupRoomListener();
+              if (this.view === 'player_live') clearPlayerSession();
+              this.view = 'landing';
+              this.pin = null;
+              this.room = null;
+              this.render();
+            }
+          );
+        } else {
+          this.view = 'landing';
+          this.render();
+        }
+      },
+
+      // -----------------------------------------------------------------------
+      // STARTUP: CHECK ?room=XXXX & AUTO-RECONNECT
+      // -----------------------------------------------------------------------
+      async initStartup() {
+        // 1. Check URL ?room=XXXX (also accepts ?pin=XXXX)
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const urlRoom = params.get('room') || params.get('pin');
+          if (urlRoom && /^\d{4}$/.test(urlRoom)) {
+            this.joinPinInput = urlRoom;
+          }
+        } catch (e) {}
+
+        // 2. Check saved player session for auto-reconnect
+        const sess = loadPlayerSession();
+        if (sess && sess.roomCode && sess.playerId && !this.joinPinInput) {
+          try {
+            const snap = await get(ref(db, `rooms/${sess.roomCode}`));
+            if (snap.exists()) {
+              const r = snap.val();
+              if (r.teams && r.teams[sess.playerId]) {
+                this.pin = sess.roomCode;
+                this.teamId = sess.playerId;
+                this.myTeamName = sess.teamName;
+                this.myAvatar = sess.avatar || AVATARS[0];
+                this.view = 'player_live';
+                this.subscribeRoom(sess.roomCode, false);
+                toast(`กลับเข้าห้อง ${sess.roomCode} อัตโนมัติแล้ว ✨`);
+                return;
+              }
+            }
+            clearPlayerSession();
+          } catch (e) {
+            // Ignore reconnect failure silently
+          }
+        }
+        this.render();
+      },
+
+      // -----------------------------------------------------------------------
+      // HOST STUDIO (CREATE / EDIT / TRANSLATE / SAVE TO RTDB)
+      // -----------------------------------------------------------------------
+      async openStudio() {
+        sound.chime();
+        this.view = 'studio';
+        this.render();
+        this.loadSavedQuizzes();
+      },
+
+      async loadSavedQuizzes() {
+        try {
+          const snap = await get(ref(db, 'savedQuizzes'));
+          if (snap.exists()) {
+            const obj = snap.val();
+            this.savedQuizzes = Object.values(obj).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+          } else {
+            this.savedQuizzes = [];
+          }
+          if (this.view === 'studio') this.render();
+        } catch (err) {
+          handleDbError(err);
+        }
+      },
+
+      async saveQuizToRTDB() {
+        const id = this.quiz.id || ('quiz_' + Date.now());
+        this.quiz.id = id;
+        const payload = { ...this.quiz, updatedAt: Date.now() };
+        try {
+          await set(ref(db, `savedQuizzes/${id}`), payload);
+          sound.chime();
+          toast('บันทึกชุดคำถามขึ้น Firebase แล้ว! ✨');
+          this.loadSavedQuizzes();
+        } catch (err) {
+          handleDbError(err);
+        }
+      },
+
+      loadSavedQuiz(id) {
+        const found = this.savedQuizzes.find(q => q.id === id);
+        if (!found) return;
+        this.quiz = JSON.parse(JSON.stringify(found));
+        this.editIdx = 0;
+        sound.chime();
+        toast(`โหลด "${found.name}" แล้ว`);
+        this.render();
+      },
+
+      addQuestion(type = 'quiz') {
+        sound.chime();
+        this.quiz.questions.push({
+          type,
+          question_th: type === 'charades' ? 'ทายคำจากท่าทาง!' : 'พิมพ์คำถามภาษาไทยที่นี่',
+          question_en: type === 'charades' ? 'Guess the Charades!' : 'Enter English question here',
+          secret_th: type === 'charades' ? 'คำลับสำหรับคนใบ้' : '',
+          secret_en: type === 'charades' ? 'Secret word for actor' : '',
+          choices: [
+            { th: 'ตัวเลือก A', en: 'Choice A' },
+            { th: 'ตัวเลือก B', en: 'Choice B' },
+            { th: 'ตัวเลือก C', en: 'Choice C' },
+            { th: 'ตัวเลือก D', en: 'Choice D' }
+          ],
+          correctIndex: 0,
+          timer: type === 'charades' ? 30 : 20,
+          doublePoints: false
+        });
+        this.editIdx = this.quiz.questions.length - 1;
+        this.render();
+      },
+
+      moveQuestion(idx, dir) {
+        const target = idx + dir;
+        if (target < 0 || target >= this.quiz.questions.length) return;
+        const arr = this.quiz.questions;
+        [arr[idx], arr[target]] = [arr[target], arr[idx]];
+        this.editIdx = target;
+        this.render();
+      },
+
+      deleteQuestion(idx) {
+        if (this.quiz.questions.length <= 1) return toast('ต้องมีอย่างน้อย 1 ข้อ / Need at least 1 question', 'error');
+        this.quiz.questions.splice(idx, 1);
+        this.editIdx = Math.max(0, Math.min(this.editIdx, this.quiz.questions.length - 1));
+        this.render();
+      },
+
+      async autoTranslateCurrent(dir = 'th2en') {
+        if (this.translating) return;
+        const q = this.quiz.questions[this.editIdx];
+        const pair = dir === 'th2en' ? 'th|en' : 'en|th';
+        this.translating = true;
+        this.render();
+
+        try {
+          if (dir === 'th2en') {
+            q.question_en = await translateTextMyMemory(q.question_th, pair);
+            if (q.type === 'charades' && q.secret_th) {
+              q.secret_en = await translateTextMyMemory(q.secret_th, pair);
+            }
+            for (let i = 0; i < q.choices.length; i++) {
+              q.choices[i].en = await translateTextMyMemory(q.choices[i].th, pair);
+            }
+          } else {
+            q.question_th = await translateTextMyMemory(q.question_en, pair);
+            if (q.type === 'charades' && q.secret_en) {
+              q.secret_th = await translateTextMyMemory(q.secret_en, pair);
+            }
+            for (let i = 0; i < q.choices.length; i++) {
+              q.choices[i].th = await translateTextMyMemory(q.choices[i].en, pair);
+            }
+          }
+          sound.chime();
+          toast('✨ แปลภาษาเรียบร้อย / Translated!');
+        } catch (err) {
+          console.warn('Translate error:', err);
+          toast('แปลภาษาไม่สำเร็จ ลองใหม่อีกครั้ง / Translation failed', 'error');
+        } finally {
+          this.translating = false;
+          this.render();
+        }
+      },
+
+      exportJSON() {
+        const blob = new Blob([JSON.stringify(this.quiz, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `ECON_934_${Date.now()}.json`;
+        a.click();
+        toast('Exported JSON 📦');
+      },
+      triggerImportJSON() { document.getElementById('json-import-input').click(); },
+
+      // -----------------------------------------------------------------------
+      // LIVE ROOM (HOST & PLAYER REALTIME SYNC VIA RTDB)
+      // -----------------------------------------------------------------------
+      async launchLiveRoom() {
+        sound.chime();
+        const pin = String(Math.floor(1000 + Math.random() * 9000));
+        this.cleanupRoomListener();
+        this.pin = pin;
+        this.botCounter = 0;
+
+        const roomPayload = {
+          pin,
+          quizName: this.quiz.name || 'ECON PERFORMANCE 9¾',
+          status: 'lobby', // lobby | charades_prep | question | reveal | leaderboard | podium
+          currentQIndex: 0,
+          phaseStartedAt: Date.now(),
+          phaseDuration: 20,
+          questions: this.quiz.questions,
+          createdAt: Date.now()
+        };
+
+        try {
+          await set(ref(db, `rooms/${pin}`), roomPayload);
+          this.view = 'host_live';
+          this.subscribeRoom(pin, true);
+          toast(`เปิดห้อง ${pin} สำเร็จ! 🚂`);
+        } catch (err) {
+          handleDbError(err);
+        }
+      },
+
+      // Deterministic, race-condition-free score & streak computation from answers
+      computeTeamStats(rawTeams, answersObj, currentQIndex) {
+        const teamList = Object.values(rawTeams || {});
+        return teamList.map(t => {
+          let totalScore = 0;
+          let streak = 0;
+          let lastPoints = 0;
+          const qKeys = Object.keys(answersObj || {}).sort((a, b) => Number(a.replace('q_', '')) - Number(b.replace('q_', '')));
+          for (const qk of qKeys) {
+            const ans = answersObj[qk]?.[t.id];
+            const qNum = Number(qk.replace('q_', ''));
+            if (ans) {
+              totalScore += (ans.points || 0);
+              if (ans.isCorrect) streak += 1;
+              else streak = 0;
+              if (qNum === currentQIndex) lastPoints = ans.points || 0;
+            } else if (qNum < currentQIndex) {
+              streak = 0;
+            }
+          }
+          return { ...t, score: totalScore, streak, lastPoints };
+        }).sort((a, b) => (b.score || 0) - (a.score || 0));
+      },
+
+      subscribeRoom(pin, isHost) {
+        this.cleanupRoomListener();
+        this.pin = pin;
+
+        const roomRef = ref(db, `rooms/${pin}`);
+        this.unsubRoom = onValue(roomRef, (snap) => {
+          if (!snap.exists()) return;
+          const data = snap.val();
+          const changed = this.lastStatus !== data.status || this.lastQIndex !== data.currentQIndex;
+
+          this.room = data;
+          this.answersByQ = data.answers || {};
+          this.teams = this.computeTeamStats(data.teams, this.answersByQ, data.currentQIndex || 0);
+
+          if (changed) {
+            this.handlePhaseChange(data, isHost);
+            this.lastStatus = data.status;
+            this.lastQIndex = data.currentQIndex;
+          }
+
+          // Auto-advance if all teams have answered
+          if (isHost && data.status === 'question' && this.teams.length > 0) {
+            const qAnsObj = this.answersByQ[`q_${data.currentQIndex}`] || {};
+            if (Object.keys(qAnsObj).length >= this.teams.length) {
+              this.hostReveal();
+            }
+          }
+          this.render();
+        }, (err) => handleDbError(err));
+      },
+      // Demo Bots (+5 per click)
+      async addDemoBots() {
+        if (!this.pin) return;
+        sound.chime();
+        try {
+          for (let i = 0; i < 5; i++) {
+            const tpl = DEMO_BOT_POOL[this.botCounter % DEMO_BOT_POOL.length];
+            this.botCounter++;
+            const id = 'bot_' + Math.random().toString(36).slice(2, 8);
+            const suffix = this.botCounter > DEMO_BOT_POOL.length ? ` #${this.botCounter}` : '';
+            await set(ref(db, `rooms/${this.pin}/teams/${id}`), {
+              id, name: tpl.name + suffix, avatar: tpl.avatar, isBot: true
+            });
+          }
+          toast('เพิ่มบอททดสอบ +5 ทีมแล้ว 🤖');
+        } catch (err) {
+          handleDbError(err);
+        }
+      },
+
+      simulateBotAnswers(room) {
+        const bots = this.teams.filter(t => t.isBot);
+        if (!bots.length) return;
+        const qIdx = room.currentQIndex;
+        const q = room.questions[qIdx];
+        const dur = q.timer || 20;
+
+        bots.forEach(bot => {
+          const delayMs = 1400 + Math.random() * Math.min(7000, dur * 450);
+          setTimeout(async () => {
+            if (!this.room || this.room.status !== 'question' || this.room.currentQIndex !== qIdx) return;
+            const isCorrect = Math.random() < 0.72;
+            const choiceIndex = isCorrect ? q.correctIndex : ((q.correctIndex + 1 + Math.floor(Math.random() * 3)) % 4);
+            const timeSec = delayMs / 1000;
+            const points = isCorrect ? Math.round((500 + 500 * Math.max(0, (dur - timeSec) / dur)) * (q.doublePoints ? 2 : 1)) : 0;
+
+            await set(ref(db, `rooms/${this.pin}/answers/q_${qIdx}/${bot.id}`), {
+              choiceIndex, isCorrect, points, answeredAt: Date.now()
+            });
+          }, delayMs);
+        });
+      },
+
+      // Host Phase Transitions
+      async hostStartRound(qIdx) {
+        const q = this.room.questions[qIdx];
+        if (!q) return;
+        sound.chime();
+        const nextStatus = q.type === 'charades' ? 'charades_prep' : 'question';
+        await update(ref(db, `rooms/${this.pin}`), {
+          status: nextStatus,
+          currentQIndex: qIdx,
+          phaseStartedAt: Date.now(),
+          phaseDuration: q.timer || 20
+        });
+      },
+
+      async hostStartGuessing() {
+        const q = this.room.questions[this.room.currentQIndex];
+        sound.chime();
+        await update(ref(db, `rooms/${this.pin}`), {
+          status: 'question',
+          phaseStartedAt: Date.now(),
+          phaseDuration: q.timer || 30
+        });
+      },
+
+      async hostReveal() {
+        await update(ref(db, `rooms/${this.pin}`), {
+          status: 'reveal',
+          phaseStartedAt: Date.now()
+        });
+      },
+
+      async hostLeaderboard() {
+        sound.chime();
+        await update(ref(db, `rooms/${this.pin}`), {
+          status: 'leaderboard',
+          phaseStartedAt: Date.now()
+        });
+      },
+
+      async hostNextOrPodium() {
+        const next = this.room.currentQIndex + 1;
+        if (next >= this.room.questions.length) {
+          await update(ref(db, `rooms/${this.pin}`), { status: 'podium', phaseStartedAt: Date.now() });
+        } else {
+          await this.hostStartRound(next);
+        }
+      },
+
+      async hostPlayAgain() {
+        sound.chime();
+        await remove(ref(db, `rooms/${this.pin}/answers`));
+        await update(ref(db, `rooms/${this.pin}`), {
+          status: 'lobby',
+          currentQIndex: 0,
+          phaseStartedAt: Date.now()
+        });
+      },
+
+      async kickTeam(tid) {
+        await remove(ref(db, `rooms/${this.pin}/teams/${tid}`));
+      },
+
+      startCountdown(durMs, startedAt, isHost) {
+        const tick = () => {
+          const elapsed = Date.now() - startedAt;
+          const rem = Math.max(0, Math.ceil((durMs - elapsed) / 1000));
+          if (rem !== this.timeLeft) {
+            this.timeLeft = rem;
+            if (rem > 0 && rem <= 5) sound.tick();
+            const el = document.getElementById('live-timer-num');
+            const bar = document.getElementById('live-timer-bar');
+            if (el) el.textContent = rem;
+            if (bar) bar.style.width = `${Math.max(0, ((durMs - elapsed) / durMs) * 100)}%`;
+          }
+          if (elapsed >= durMs) {
+            clearInterval(this.timerInterval);
+            this.timerInterval = null;
+            if (isHost && this.room?.status === 'question') {
+              this.hostReveal();
+            }
+          }
+        };
+        tick();
+        this.timerInterval = setInterval(tick, 200);
+      },
+
+      // Demo Bots (+3 per click)
+      async addDemoBots() {
+        if (!this.pin) return;
+        sound.chime();
+        try {
+          for (let i = 0; i < 3; i++) {
+            const tpl = DEMO_BOT_POOL[this.botCounter % DEMO_BOT_POOL.length];
+            this.botCounter++;
+            const id = 'bot_' + Math.random().toString(36).slice(2, 8);
+            const suffix = this.botCounter > DEMO_BOT_POOL.length ? ` #${this.botCounter}` : '';
+            await set(ref(db, `econ934/rooms/${this.pin}/teams/${id}`), {
+              id, name: tpl.name + suffix, avatar: tpl.avatar, score: 0, lastPoints: 0, isBot: true
+            });
+          }
+          toast('เพิ่มบอททดสอบ +3 ทีมแล้ว 🤖');
+        } catch (err) {
+          handleDbError(err);
+        }
+      },
+
+      simulateBotAnswers(room) {
+        const bots = this.teams.filter(t => t.isBot);
+        if (!bots.length) return;
+        const qIdx = room.currentQIndex;
+        const q = room.questions[qIdx];
+        const dur = q.timer || 20;
+
+        bots.forEach(bot => {
+          const delayMs = 1400 + Math.random() * Math.min(7000, dur * 450);
+          setTimeout(async () => {
+            if (!this.room || this.room.status !== 'question' || this.room.currentQIndex !== qIdx) return;
+            const isCorrect = Math.random() < 0.72;
+            const choiceIndex = isCorrect ? q.correctIndex : ((q.correctIndex + 1 + Math.floor(Math.random() * 3)) % 4);
+            const timeSec = delayMs / 1000;
+            const basePts = isCorrect ? Math.round(500 + (Math.max(0, dur - timeSec) / dur) * 500) : 0;
+            const pts = basePts * (q.doublePoints ? 2 : 1);
+
+            await set(ref(db, `econ934/rooms/${this.pin}/answers/${qIdx}/${bot.id}`), {
+              teamId: bot.id, choiceIndex, isCorrect, pointsEarned: pts, answeredAt: Date.now()
+            });
+            await update(ref(db, `econ934/rooms/${this.pin}/teams/${bot.id}`), {
+              score: (bot.score || 0) + pts,
+              lastPoints: pts
+            });
+          }, delayMs);
+        });
+      },
+
+      // Host Phase Transitions
+      async hostStartRound(qIdx) {
+        const q = this.room.questions[qIdx];
+        if (!q) return;
+        sound.chime();
+        const nextStatus = q.type === 'charades' ? 'charades_prep' : 'question';
+        await update(ref(db, `econ934/rooms/${this.pin}`), {
+          status: nextStatus,
+          currentQIndex: qIdx,
+          phaseStartedAt: Date.now(),
+          phaseDuration: q.timer || 20
+        });
+      },
+
+      async hostStartGuessing() {
+        const q = this.room.questions[this.room.currentQIndex];
+        sound.chime();
+        await update(ref(db, `econ934/rooms/${this.pin}`), {
+          status: 'question',
+          phaseStartedAt: Date.now(),
+          phaseDuration: q.timer || 30
+        });
+      },
+
+      async hostReveal() {
+        await update(ref(db, `econ934/rooms/${this.pin}`), {
+          status: 'reveal',
+          phaseStartedAt: Date.now()
+        });
+      },
+
+      async hostLeaderboard() {
+        sound.chime();
+        await update(ref(db, `econ934/rooms/${this.pin}`), {
+          status: 'leaderboard',
+          phaseStartedAt: Date.now()
+        });
+      },
+
+      async hostNextOrPodium() {
+        const next = this.room.currentQIndex + 1;
+        if (next >= this.room.questions.length) {
+          await update(ref(db, `econ934/rooms/${this.pin}`), { status: 'podium', phaseStartedAt: Date.now() });
+        } else {
+          await this.hostStartRound(next);
+        }
+      },
+
+      async kickTeam(tid) {
+        await remove(ref(db, `econ934/rooms/${this.pin}/teams/${tid}`));
+      },
+
+      backToStudio() {
+        this.cleanupRoomListener();
+        this.view = 'studio';
+        this.render();
+      },
+
+      openActorModal() {
+        const q = this.room.questions[this.room.currentQIndex];
+        document.getElementById('actor-word-th').textContent = q.secret_th || q.choices[q.correctIndex].th;
+        document.getElementById('actor-word-en').textContent = q.secret_en || q.choices[q.correctIndex].en;
+        const m = document.getElementById('actor-modal');
+        m.classList.remove('hidden'); m.classList.add('flex');
+      },
+      closeActorModal() {
+        const m = document.getElementById('actor-modal');
+        m.classList.add('hidden'); m.classList.remove('flex');
+      },
+
+      copyPin() {
+        const ta = document.createElement('textarea');
+        ta.value = this.pin;
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+        toast(`Copied PIN ${this.pin} 📋`);
+      },
+
+      // Player Join & Answer Submission
+      async joinRoom() {
+        const pin = (document.getElementById('join-pin')?.value || '').trim();
+        const name = (document.getElementById('join-name')?.value || '').trim();
+        if (!/^\d{4}$/.test(pin)) return toast(this.lang === 'en' ? 'Enter a 4-digit PIN' : 'กรุณากรอกรหัสห้อง 4 หลัก', 'error');
+        if (!name) return toast(this.lang === 'en' ? 'Enter your Team Name' : 'กรุณากรอกชื่อทีม', 'error');
+
+        try {
+          const snap = await get(ref(db, `rooms/${pin}`));
+          if (!snap.exists()) return toast(this.lang === 'en' ? 'Room not found!' : 'ไม่พบห้องนี้ ลองเช็กรหัสอีกครั้งนะ!', 'error');
+
+          sound.chime();
+          const tid = 't_' + Math.random().toString(36).slice(2, 10);
+          this.teamId = tid;
+          this.myTeamName = name;
+          this.myAvatar = this.selectedAvatar;
+
+          await set(ref(db, `rooms/${pin}/teams/${tid}`), {
+            id: tid, name, avatar: this.myAvatar, isBot: false
+          });
+
+          savePlayerSession({ roomCode: pin, playerId: tid, teamName: name, avatar: this.myAvatar });
+          this.view = 'player_live';
+          this.subscribeRoom(pin, false);
+        } catch (err) {
+          handleDbError(err);
+        }
+      },
+
+      getMyAnswer(qIdx) {
+        const qObj = this.answersByQ[`q_${qIdx}`] || {};
+        return qObj[this.teamId] || null;
+      },
+      getMyTeam() { return this.teams.find(t => t.id === this.teamId); },
+      getMyRank() { const i = this.teams.findIndex(t => t.id === this.teamId); return i >= 0 ? i + 1 : '-'; },
+
+      async submitAnswer(choiceIndex) {
+        if (!this.room || this.room.status !== 'question') return;
+        const qIdx = this.room.currentQIndex;
+        if (this.getMyAnswer(qIdx)) return;
+
+        sound.chime();
+        const q = this.room.questions[qIdx];
+        const dur = q.timer || 20;
+        const elapsedSec = Math.max(0.1, (Date.now() - (this.room.phaseStartedAt || Date.now())) / 1000);
+        const timeLeft = Math.max(0, dur - elapsedSec);
+        const isCorrect = choiceIndex === q.correctIndex;
+        const points = isCorrect ? Math.round((500 + 500 * Math.max(0, timeLeft / dur)) * (q.doublePoints ? 2 : 1)) : 0;
+
+        try {
+          await set(ref(db, `rooms/${this.pin}/answers/q_${qIdx}/${this.teamId}`), {
+            choiceIndex, isCorrect, points, answeredAt: Date.now()
+          });
+        } catch (err) {
+          handleDbError(err);
+        }
+      },
+
+      // =======================================================================
+      // 7. RENDER VIEWS
+      // =======================================================================
+      render() {
+        this.renderLangSwitcher();
+        const root = document.getElementById('app-root');
+        if (this.view === 'landing') root.innerHTML = this.renderLanding();
+        else if (this.view === 'studio') root.innerHTML = this.renderStudio();
+        else if (this.view === 'host_live') {
+          root.innerHTML = this.renderHostLive();
+          if (this.room?.status === 'lobby') this.renderLobbyQR();
+        }
+        else if (this.view === 'player_live') root.innerHTML = this.renderPlayerLive();
+      },
+
+      renderLobbyQR() {
+        const box = document.getElementById('lobby-qr');
+        if (!box || typeof QRCode === 'undefined') return;
+        box.innerHTML = '';
+        const url = `${window.location.origin}${window.location.pathname}?room=${this.pin}`;
+        new QRCode(box, { text: url, width: 140, height: 140, colorDark: '#2A1A17', colorLight: '#FFFDF8' });
+      },
+
+      renderLanding() {
+        return `
+          <div class="max-w-4xl mx-auto space-y-6 anim-pop">
+            <!-- Hero -->
+            <div class="text-center space-y-2 py-2">
+              <div class="flex justify-center">${OWL_SVG}</div>
+              <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-espresso-800 border border-gold-500/40 text-gold-300 text-xs font-bold">
+                <span>🎟️</span> 26 December 2026 • Quiz & Charades
+              </div>
+              <h1 class="font-magic font-black text-3xl sm:text-5xl text-gold-300 tracking-wide">ECON PERFORMANCE</h1>
+              <p class="font-serif italic text-xl sm:text-2xl text-parchment-100">9¾ End of the F.Line</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch">
+              <!-- Join Game Card (Player) -->
+              <div class="md:col-span-7 stamp-scallop p-6 sm:p-8 flex flex-col justify-between">
+                <div class="space-y-4">
+                  <div>
+                    <h2 class="text-2xl font-extrabold text-espresso-900">🎟️ ${this.bi('เข้าร่วมเกม', 'Join Game', true)}</h2>
+                    <p class="text-xs text-espresso-700 mt-0.5">${this.bi('1 ทีม ต่อ 1 เครื่อง • กรอกรหัสห้อง 4 หลัก', '1 Device per Team • Enter 4-digit Room PIN', true)}</p>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                    <div class="sm:col-span-5">
+                      <label class="block text-xs font-bold text-espresso-800 mb-1">${this.bi('รหัสห้อง (PIN)', 'Room PIN', true)}</label>
+                      <input id="join-pin" type="tel" maxlength="4" value="${esc(this.joinPinInput)}" oninput="app.joinPinInput=this.value" placeholder="9340"
+                        class="w-full px-3 py-2.5 rounded-xl bg-white border-2 border-parchment-300 focus:border-crimson-600 focus:outline-none text-center font-extrabold text-2xl tracking-[0.2em] text-espresso-900" />
+                    </div>
+                    <div class="sm:col-span-7">
+                      <label class="block text-xs font-bold text-espresso-800 mb-1">${this.bi('ชื่อทีม', 'Team Name', true)}</label>
+                      <input id="join-name" type="text" maxlength="20" value="${esc(this.joinNameInput)}" oninput="app.joinNameInput=this.value" placeholder="Team 9¾"
+                        class="w-full px-3 py-2.5 rounded-xl bg-white border-2 border-parchment-300 focus:border-crimson-600 focus:outline-none font-bold text-base text-espresso-900" />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block text-xs font-bold text-espresso-800 mb-1.5">${this.bi('เลือกไอคอนประจำทีม', 'Pick Team Avatar', true)}</label>
+                    <div class="grid grid-cols-6 gap-2">
+                      ${AVATARS.map(av => `
+                        <button type="button" onclick="app.selectedAvatar='${av}'; app.render();"
+                          class="py-2 rounded-xl border-2 text-xl transition ${this.selectedAvatar === av ? 'bg-gold-300/45 border-crimson-600 scale-105' : 'bg-white border-parchment-300'}">
+                          ${av}
+                        </button>
+                      `).join('')}
+                    </div>
+                  </div>
+                </div>
+
+                <button onclick="app.joinRoom()" class="mt-6 w-full py-3.5 rounded-full btn-crimson font-extrabold text-lg">
+                  🚂 ${this.bi('ขึ้นรถไฟเลย!', 'Join Room!', true)}
+                </button>
+              </div>
+
+              <!-- Host Studio Card (Organizer) -->
+              <div class="md:col-span-5 rounded-3xl bg-espresso-800/92 border-2 border-gold-500/45 p-6 sm:p-8 flex flex-col justify-between text-parchment-100 shadow-2xl">
+                <div class="space-y-4">
+                  <div>${TRAIN_SVG}</div>
+                  <div>
+                    <h2 class="text-2xl font-extrabold text-gold-300">🚂 ${this.bi('สร้างห้อง / ผู้จัด', 'Host Studio', true)}</h2>
+                    <p class="text-sm text-parchment-200/85 mt-1">${this.bi('จัดการคำถามผสม Quiz + ใบ้คำ และคุมจอโปรเจกเตอร์', 'Create mixed Quiz + Charades & host on projector', true)}</p>
+                  </div>
+                  <ul class="space-y-2 text-xs sm:text-sm text-parchment-100/90 pt-1">
+                    <li>• ${this.bi('เชื่อมต่อ Firebase RTDB พร้อมเล่นข้ามเครื่องทันที', 'Live Firebase RTDB sync for 40–50 players', true)}</li>
+                    <li>• ${this.bi('ผสม Quiz และ ใบ้คำท่าทาง ในเกมเดียว', 'Mix Quiz & Charades in one deck', true)}</li>
+                    <li>• ${this.bi('รองรับ 2 ภาษา ไทย + อังกฤษ พร้อมปุ่มแปลฟรี', 'Full TH/EN support with free Auto-Translate', true)}</li>
+                  </ul>
+                </div>
+
+                <button onclick="app.openStudio()" class="mt-6 w-full py-3.5 rounded-full btn-gold font-extrabold text-base">
+                  👑 ${this.bi('เปิดหน้า Host Studio', 'Open Host Studio', true)}
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      },
+
+      renderStudio() {
+        const q = this.quiz.questions[this.editIdx] || this.quiz.questions[0];
+        return `
+          <div class="space-y-5 anim-pop">
+            <!-- Top Studio Bar -->
+            <div class="stamp-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex-1 min-w-[200px]">
+                <label class="text-[10px] font-bold uppercase text-espresso-700">ชื่อชุดคำถาม / Quiz Set Name</label>
+                <input value="${esc(this.quiz.name)}" oninput="app.quiz.name=this.value"
+                  class="w-full px-3 py-1.5 rounded-xl bg-white border border-parchment-300 font-extrabold text-base text-espresso-900" />
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="app.saveQuizToRTDB()" class="px-3.5 py-2 rounded-xl bg-espresso-800 text-parchment-100 text-xs font-bold hover:bg-espresso-700">💾 Save</button>
+                <button onclick="app.exportJSON()" class="px-3.5 py-2 rounded-xl bg-espresso-800 text-parchment-100 text-xs font-bold hover:bg-espresso-700">📤 JSON</button>
+                <button onclick="app.triggerImportJSON()" class="px-3.5 py-2 rounded-xl bg-espresso-800 text-parchment-100 text-xs font-bold hover:bg-espresso-700">📥 Import</button>
+                <button onclick="app.launchLiveRoom()" class="px-6 py-2.5 rounded-full btn-crimson font-extrabold text-sm">
+                  🚂 ${this.bi('เปิดห้องแข่ง', 'Launch Live Room', true)}
+                </button>
+              </div>
+            </div>
+
+            ${this.savedQuizzes.length ? `
+              <div class="flex items-center gap-2 overflow-x-auto pb-1">
+                <span class="text-xs font-bold text-gold-300 shrink-0">Saved in Firebase:</span>
+                ${this.savedQuizzes.map(sq => `
+                  <button onclick="app.loadSavedQuiz('${sq.id}')" class="shrink-0 px-3 py-1 rounded-full bg-espresso-800 border border-gold-500/40 text-xs text-parchment-100 hover:bg-espresso-700">
+                    ${esc(sq.name)} (${sq.questions?.length || 0})
+                  </button>
+                `).join('')}
+              </div>
+            ` : ''}
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <!-- Question List -->
+              <div class="lg:col-span-4 rounded-2xl bg-espresso-800/90 border border-gold-500/40 p-4 space-y-2 max-h-[70vh] overflow-y-auto">
+                <div class="flex items-center gap-2 pb-2">
+                  <button onclick="app.addQuestion('quiz')" class="flex-1 py-2 rounded-xl bg-gold-500 text-espresso-900 text-xs font-extrabold">+ 📝 Quiz</button>
+                  <button onclick="app.addQuestion('charades')" class="flex-1 py-2 rounded-xl bg-crimson-600 text-parchment-100 text-xs font-extrabold">+ 🎭 Charades</button>
+                </div>
+                ${this.quiz.questions.map((item, idx) => `
+                  <div onclick="app.editIdx=${idx}; app.render();"
+                    class="p-3 rounded-xl cursor-pointer border transition ${idx === this.editIdx ? 'bg-parchment-100 text-espresso-900 border-gold-500' : 'bg-espresso-900/70 text-parchment-100 border-white/10 hover:bg-espresso-700'}">
+                    <div class="flex items-center justify-between text-xs font-bold mb-1">
+                      <span>#${idx + 1} • ${item.type === 'charades' ? '🎭 Charades' : '📝 Quiz'} • ${item.timer}s ${item.doublePoints ? '• x2' : ''}</span>
+                      <div class="flex gap-1" onclick="event.stopPropagation()">
+                        <button onclick="app.moveQuestion(${idx}, -1)" class="px-1">↑</button>
+                        <button onclick="app.moveQuestion(${idx}, 1)" class="px-1">↓</button>
+                        <button onclick="app.deleteQuestion(${idx})" class="px-1 text-crimson-500">✕</button>
+                      </div>
+                    </div>
+                    <div class="text-sm font-bold truncate">${esc(item.type === 'charades' ? (item.secret_th || item.question_th) : item.question_th)}</div>
+                    <div class="text-xs opacity-70 truncate">${esc(item.type === 'charades' ? (item.secret_en || item.question_en) : item.question_en)}</div>
+                  </div>
+                `).join('')}
+              </div>
+
+              <!-- Question Editor -->
+              <div class="lg:col-span-8 stamp-card p-5 sm:p-6 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="font-extrabold text-lg text-espresso-900">Q${this.editIdx + 1}</span>
+                    <div class="flex bg-parchment-200 rounded-xl p-1 text-xs font-bold">
+                      <button onclick="app.quiz.questions[app.editIdx].type='quiz'; app.render();" class="px-3 py-1 rounded-lg ${q.type === 'quiz' ? 'bg-espresso-900 text-gold-300' : 'text-espresso-700'}">📝 Quiz</button>
+                      <button onclick="app.quiz.questions[app.editIdx].type='charades'; app.render();" class="px-3 py-1 rounded-lg ${q.type === 'charades' ? 'bg-crimson-600 text-parchment-100' : 'text-espresso-700'}">🎭 Charades</button>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-2">
+                    <select onchange="app.quiz.questions[app.editIdx].timer=Number(this.value)" class="px-2.5 py-1.5 rounded-xl bg-white border border-parchment-300 text-xs font-bold text-espresso-900">
+                      ${[10, 15, 20, 30, 45, 60].map(s => `<option value="${s}" ${q.timer === s ? 'selected' : ''}>⏱️ ${s}s</option>`).join('')}
+                    </select>
+                    <label class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white border border-parchment-300 text-xs font-bold text-espresso-900 cursor-pointer">
+                      <input type="checkbox" ${q.doublePoints ? 'checked' : ''} onchange="app.quiz.questions[app.editIdx].doublePoints=this.checked; app.render();" class="accent-crimson-600" />
+                      x2 Points
+                    </label>
+                    <button onclick="app.autoTranslateCurrent('th2en')" ${this.translating ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl btn-gold text-xs font-extrabold">
+                      ${this.translating ? '⏳...' : '✨ แปล TH → EN'}
+                    </button>
+                    <button onclick="app.autoTranslateCurrent('en2th')" ${this.translating ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl bg-espresso-800 text-parchment-100 text-xs font-bold">
+                      ✨ EN → TH
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Question Text TH / EN -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="text-xs font-bold text-espresso-700">🇹🇭 คำถาม / หัวข้อ (ไทย)</label>
+                    <input value="${esc(q.question_th)}" oninput="app.quiz.questions[app.editIdx].question_th=this.value"
+                      class="w-full mt-1 px-3 py-2 rounded-xl bg-white border border-parchment-300 text-sm font-bold text-espresso-900" />
+                  </div>
+                  <div>
+                    <label class="text-xs font-bold text-espresso-700">🇬🇧 Question / Title (English)</label>
+                    <input value="${esc(q.question_en)}" oninput="app.quiz.questions[app.editIdx].question_en=this.value"
+                      class="w-full mt-1 px-3 py-2 rounded-xl bg-white border border-parchment-300 text-sm font-bold text-espresso-900" />
+                  </div>
+                </div>
+
+                ${q.type === 'charades' ? `
+                  <div class="p-3.5 rounded-2xl bg-crimson-600/10 border border-crimson-600/30 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label class="text-xs font-bold text-crimson-700">🎭 คำใบ้สำหรับคนแสดง (ไทย)</label>
+                      <input value="${esc(q.secret_th)}" oninput="app.quiz.questions[app.editIdx].secret_th=this.value"
+                        class="w-full mt-1 px-3 py-2 rounded-xl bg-white border border-crimson-600/30 text-sm font-bold text-espresso-900" />
+                    </div>
+                    <div>
+                      <label class="text-xs font-bold text-crimson-700">🎭 Secret Word for Actor (EN)</label>
+                      <input value="${esc(q.secret_en)}" oninput="app.quiz.questions[app.editIdx].secret_en=this.value"
+                        class="w-full mt-1 px-3 py-2 rounded-xl bg-white border border-crimson-600/30 text-sm font-bold text-espresso-900" />
+                    </div>
+                  </div>
+                ` : ''}
+
+                <!-- 4 Choices -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  ${q.choices.map((ch, cIdx) => {
+                    const isRight = q.correctIndex === cIdx;
+                    return `
+                      <div class="p-3 rounded-2xl border-2 ${isRight ? 'border-forest-600 bg-emerald-50/70' : 'border-parchment-300 bg-white'}">
+                        <div class="flex items-center justify-between mb-2">
+                          <span class="px-2 py-0.5 rounded-md text-xs font-extrabold text-white choice-${cIdx}">${CHOICE_SHAPES[cIdx]} ${CHOICE_LETTERS[cIdx]}</span>
+                          <label class="text-xs font-bold flex items-center gap-1 cursor-pointer ${isRight ? 'text-forest-600' : 'text-espresso-700'}">
+                            <input type="radio" name="correct_q" ${isRight ? 'checked' : ''} onchange="app.quiz.questions[app.editIdx].correctIndex=${cIdx}; app.render();" class="accent-emerald-700" />
+                            Correct
+                          </label>
+                        </div>
+                        <input value="${esc(ch.th)}" placeholder="ไทย" oninput="app.quiz.questions[app.editIdx].choices[${cIdx}].th=this.value"
+                          class="w-full px-2 py-1 mb-1.5 rounded bg-parchment-50 border border-parchment-300 text-sm font-bold text-espresso-900" />
+                        <input value="${esc(ch.en)}" placeholder="English" oninput="app.quiz.questions[app.editIdx].choices[${cIdx}].en=this.value"
+                          class="w-full px-2 py-1 rounded bg-parchment-50 border border-parchment-300 text-xs font-medium text-espresso-700" />
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      },
+
+      // -----------------------------------------------------------------------
+      // HOST LIVE SCREENS
+      // -----------------------------------------------------------------------
+      renderHostLive() {
+        if (!this.room) return '';
+        const s = this.room.status;
+        if (s === 'lobby') return this.renderHostLobby();
+        if (s === 'charades_prep') return this.renderHostCharadesPrep();
+        if (s === 'question') return this.renderHostQuestion();
+        if (s === 'reveal') return this.renderHostReveal();
+        if (s === 'leaderboard') return this.renderHostLeaderboard();
+        if (s === 'podium') return this.renderPodium(true);
+        return '';
+      },
+
+      renderHostLobby() {
+        const joinUrl = `${window.location.origin}${window.location.pathname}`;
+        return `
+          <div class="max-w-5xl mx-auto space-y-5 anim-pop">
+            <div class="stamp-scallop p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
+              <div class="text-center md:text-left space-y-2">
+                <div class="text-xs font-bold uppercase tracking-widest text-crimson-600">🚉 PLATFORM 9¾ • LOBBY</div>
+                <div class="flex items-center justify-center md:justify-start gap-3">
+                  <div class="font-extrabold text-6xl sm:text-7xl tracking-[0.12em] text-espresso-900">${this.pin}</div>
+                  <button onclick="app.copyPin()" class="p-2.5 rounded-xl bg-parchment-200 hover:bg-parchment-300 text-lg" title="Copy PIN">📋</button>
+                </div>
+                <p class="text-xs sm:text-sm font-semibold text-espresso-700 break-all">${esc(joinUrl)}</p>
+                <div class="pt-3 flex flex-wrap justify-center md:justify-start gap-2.5">
+                  <button onclick="app.addDemoBots()" class="px-4 py-2.5 rounded-full bg-espresso-800 text-gold-300 text-xs sm:text-sm font-bold hover:bg-espresso-700">
+                    🤖 + เพิ่มทีมบอททดสอบ (+5 Demo Bots)
+                  </button>
+                  <button onclick="app.hostStartRound(0)" class="px-8 py-3 rounded-full btn-crimson font-extrabold text-base sm:text-lg">
+                    ▶ ${this.bi('เริ่มเกม', 'Start Game', true)} (${this.teams.length})
+                  </button>
+                </div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-parchment-200/75 border-2 border-dashed border-gold-600/50 text-center shrink-0">
+                <div id="lobby-qr" class="mb-1.5"></div>
+                <div class="text-[11px] font-bold text-espresso-800">Scan to Join</div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-espresso-800/90 border border-gold-500/40 p-5">
+              <div class="font-bold text-gold-300 mb-3 text-sm">
+                🎟️ ${this.bi('ทีมที่เข้าร่วมแล้ว', 'Teams Joined', true)} (${this.teams.length})
+              </div>
+              ${this.teams.length === 0 ? `
+                <div class="text-center py-8 text-parchment-200/70 text-sm">
+                  ${this.bi('รอทีมสแกน QR หรือกรอกรหัสห้อง...', 'Waiting for teams to scan QR or enter PIN...', true)}
+                </div>
+              ` : `
+                <div class="flex flex-wrap gap-2.5">
+                  ${this.teams.map(t => `
+                    <div class="group relative px-3.5 py-2 rounded-xl bg-parchment-100 text-espresso-900 font-bold text-sm flex items-center gap-2 border border-gold-500 shadow anim-pop">
+                      <span class="text-lg">${t.avatar}</span>
+                      <span>${esc(t.name)}</span>
+                      <button onclick="app.kickTeam('${t.id}')" class="opacity-0 group-hover:opacity-100 ml-1 text-crimson-600 font-black text-xs transition" title="Kick">✕</button>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+      },
+
+      renderHostCharadesPrep() {
+        const q = this.room.questions[this.room.currentQIndex];
+        return `
+          <div class="max-w-3xl mx-auto py-6 anim-pop">
+            <div class="stamp-scallop p-8 sm:p-12 text-center space-y-5">
+              <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-crimson-600 text-parchment-100 text-sm font-bold">
+                Q ${this.room.currentQIndex + 1} / ${this.room.questions.length} • 🎭 ${this.bi('รอบใบ้คำท่าทาง', 'Charades Round', true)}
+                ${q.doublePoints ? ' • ⚡ x2' : ''}
+              </div>
+              <h2 class="text-2xl sm:text-4xl font-extrabold text-espresso-900 leading-snug">
+                ${this.bi(q.question_th, q.question_en)}
+              </h2>
+              <p class="text-sm text-espresso-700 font-semibold">
+                ${this.bi('เตรียมคนใบ้ให้พร้อม! (ซ่อนช้อยส์ไว้ก่อน)', 'Get the actor ready! (Choices hidden)', true)}
+              </p>
+
+              <div class="pt-4 flex flex-wrap justify-center gap-3">
+                <button onclick="app.openActorModal()" class="px-6 py-3.5 rounded-full btn-gold font-extrabold text-base">
+                  👁️ ${this.bi('แอบดูคำใบ้ (สำหรับคนใบ้)', 'Peek Secret Word', true)}
+                </button>
+                <button onclick="app.hostStartGuessing()" class="px-8 py-3.5 rounded-full btn-crimson font-extrabold text-base">
+                  🚀 ${this.bi('ปล่อยช้อยส์และเริ่มจับเวลา', 'Reveal Choices & Start Timer', true)}
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      },
+
+      renderHostQuestion() {
+        const qIdx = this.room.currentQIndex;
+        const q = this.room.questions[qIdx];
+        const ansCount = Object.keys(this.answersByQ[`q_${qIdx}`] || {}).length;
+
+        return `
+          <div class="max-w-5xl mx-auto space-y-5 anim-pop">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <span class="px-3.5 py-1.5 rounded-full bg-espresso-800 border border-gold-500/40 text-gold-300 font-bold text-sm">
+                  Q ${qIdx + 1}/${this.room.questions.length} • ${q.type === 'charades' ? '🎭' : '📝'} ${q.doublePoints ? '• ⚡ x2' : ''}
+                </span>
+                <span class="px-3.5 py-1.5 rounded-full bg-crimson-600 text-parchment-100 font-bold text-sm">
+                  ${this.bi('ตอบแล้ว', 'Answered', true)}: ${ansCount} / ${this.teams.length}
+                </span>
+              </div>
+              <div class="flex items-center gap-2.5">
+                <div class="px-4 py-1 rounded-xl stamp-card font-black text-3xl text-crimson-600">
+                  <span id="live-timer-num">${this.timeLeft}</span>
+                </div>
+                <button onclick="app.hostReveal()" class="px-4 py-2.5 rounded-full btn-gold font-extrabold text-xs sm:text-sm">
+                  ⏭️ ${this.bi('ข้ามเวลา', 'End Early', true)}
+                </button>
+              </div>
+            </div>
+
+            <div class="w-full h-3 rounded-full bg-espresso-950 border border-gold-500/30 overflow-hidden">
+              <div id="live-timer-bar" class="h-full bg-gradient-to-r from-gold-400 to-crimson-500 transition-all duration-200" style="width:100%"></div>
+            </div>
+
+            <div class="stamp-card p-6 text-center">
+              <h2 class="text-2xl sm:text-3xl font-extrabold text-espresso-900 leading-snug">
+                ${this.bi(q.question_th, q.question_en)}
+              </h2>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              ${q.choices.map((ch, i) => `
+                <div class="choice-card choice-${i} p-5 flex items-center gap-4 text-parchment-50">
+                  <span class="w-11 h-11 rounded-xl bg-black/25 flex items-center justify-center font-black text-xl shrink-0">${CHOICE_SHAPES[i]}</span>
+                  <div class="text-lg sm:text-xl font-bold leading-snug">${this.bi(ch.th, ch.en)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      },
+
+      renderHostReveal() {
+        const qIdx = this.room.currentQIndex;
+        const q = this.room.questions[qIdx];
+        const qAns = Object.values(this.answersByQ[`q_${qIdx}`] || {});
+        const total = Math.max(1, qAns.length);
+        const rightCount = qAns.filter(a => a.isCorrect).length;
+
+        return `
+          <div class="max-w-5xl mx-auto space-y-5 anim-pop">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span class="text-xs font-bold uppercase tracking-widest text-gold-300">${this.bi('เฉลยคำตอบ', 'Answer Reveal', true)}</span>
+                <div class="text-xl sm:text-2xl font-extrabold text-parchment-100 mt-0.5">
+                  ✅ ${rightCount} / ${this.teams.length} ${this.bi('ทีมตอบถูก', 'teams got it right', true)}
+                </div>
+              </div>
+              <button onclick="app.hostLeaderboard()" class="px-7 py-3 rounded-full btn-crimson font-extrabold text-base">
+                🏆 ${this.bi('ดูตารางคะแนน', 'Leaderboard', true)}
+              </button>
+            </div>
+
+            <div class="stamp-card p-5 sm:p-6 space-y-4">
+              ${q.choices.map((ch, idx) => {
+                const cnt = qAns.filter(a => a.choiceIndex === idx).length;
+                const pct = Math.round((cnt / total) * 100);
+                const isRight = idx === q.correctIndex;
+                return `
+                  <div class="p-3 rounded-2xl transition ${isRight ? 'bg-gold-300/25 correct-glow' : 'opacity-50'}">
+                    <div class="flex items-center justify-between gap-2 text-sm sm:text-base font-bold text-espresso-900 mb-1.5">
+                      <div class="flex items-center gap-2.5">
+                        <span class="px-2.5 py-0.5 rounded-lg text-white text-xs font-black choice-${idx}">${CHOICE_SHAPES[idx]} ${CHOICE_LETTERS[idx]}</span>
+                        <span>${this.bi(ch.th, ch.en, true)}</span>
+                        ${isRight ? `<span class="px-2.5 py-0.5 rounded-full bg-forest-600 text-white text-xs font-extrabold">✓ CORRECT</span>` : ''}
+                      </div>
+                      <span class="shrink-0 font-extrabold">${cnt} (${pct}%)</span>
+                    </div>
+                    <div class="w-full h-4 rounded-full bg-parchment-200 overflow-hidden">
+                      <div class="h-full rounded-full choice-${idx} transition-all duration-700" style="width:${Math.max(3, pct)}%"></div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      },
+
+      renderHostLeaderboard() {
+        const isLast = this.room.currentQIndex >= this.room.questions.length - 1;
+        return `
+          <div class="max-w-3xl mx-auto space-y-5 anim-pop">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h2 class="text-2xl sm:text-3xl font-extrabold text-gold-300">🏆 ${this.bi('ตารางคะแนน Top 10', 'Top 10 Leaderboard', true)}</h2>
+              <button onclick="app.hostNextOrPodium()" class="px-7 py-3 rounded-full btn-crimson font-extrabold text-base">
+                ${isLast ? `🏆 ${this.bi('ประกาศผลแชมป์!', 'Final Podium!', true)}` : `${this.bi('ข้อถัดไป', 'Next Question', true)} →`}
+              </button>
+            </div>
+
+            <div class="stamp-card p-5 space-y-2.5">
+              ${this.teams.slice(0, 10).map((t, i) => `
+                <div class="flex items-center justify-between p-3 rounded-xl ${i === 0 ? 'bg-gold-300/35 border-2 border-gold-500' : 'bg-white border border-parchment-300'}">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-8 text-center font-black text-lg text-espresso-900">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`}</span>
+                    <span class="text-2xl">${t.avatar}</span>
+                    <span class="font-bold text-espresso-900 truncate">${esc(t.name)}</span>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <span class="font-black text-lg text-espresso-900">${(t.score || 0).toLocaleString()}</span>
+                    ${t.lastPoints > 0 ? `<span class="ml-1.5 text-xs font-extrabold text-forest-600">+${t.lastPoints}</span>` : ''}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      },
+
+      // -----------------------------------------------------------------------
+      // PLAYER MOBILE SCREENS
+      // -----------------------------------------------------------------------
+      renderPlayerLive() {
+        if (!this.room) return '';
+        const s = this.room.status;
+
+        if (s === 'lobby') {
+          return `
+            <div class="max-w-md mx-auto py-8 anim-pop">
+              <div class="stamp-scallop p-8 text-center space-y-4">
+                <div class="text-xs font-bold text-crimson-600 uppercase tracking-widest">ROOM ${this.pin}</div>
+                <div class="text-6xl">${this.myAvatar}</div>
+                <h2 class="text-2xl font-extrabold text-espresso-900">${esc(this.myTeamName)}</h2>
+                <p class="text-sm text-espresso-700 font-semibold">${this.bi('ขึ้นรถไฟเรียบร้อย! รอผู้จัดกดเริ่มเกม...', 'You are in! Waiting for Host to start...')}</p>
+              </div>
+            </div>`;
+        }
+
+        if (s === 'charades_prep') {
+          const q = this.room.questions[this.room.currentQIndex];
+          return `
+            <div class="max-w-md mx-auto py-8 anim-pop">
+              <div class="stamp-scallop p-8 text-center space-y-4">
+                <div class="text-6xl">🎭</div>
+                <div class="text-xs font-bold text-crimson-600">Q ${this.room.currentQIndex + 1} / ${this.room.questions.length}</div>
+                <h2 class="text-2xl font-extrabold text-espresso-900">${this.bi('ดูคนใบ้หน้าห้องให้ดี!', 'Watch the actor!')}</h2>
+                <p class="text-sm font-bold text-espresso-700">${this.bi(q.question_th, q.question_en)}</p>
+              </div>
+            </div>`;
+        }
+
+        if (s === 'question') return this.renderPlayerQuestion();
+        if (s === 'reveal') return this.renderPlayerReveal();
+
+        if (s === 'leaderboard') {
+          return `
+            <div class="max-w-md mx-auto py-8 anim-pop">
+              <div class="stamp-card p-8 text-center space-y-2">
+                <div class="text-xs font-bold text-crimson-600">${this.bi('อันดับของคุณ', 'Your Rank', true)}</div>
+                <div class="text-6xl font-black text-espresso-900">#${this.getMyRank()}</div>
+                <div class="text-lg font-bold text-espresso-800">${this.myAvatar} ${esc(this.myTeamName)}</div>
+                <div class="text-xl font-extrabold text-gold-600">${(this.getMyTeam()?.score || 0).toLocaleString()} pts</div>
+              </div>
+            </div>`;
+        }
+
+        if (s === 'podium') return this.renderPodium(false);
+        return '';
+      },
+
+      renderPlayerQuestion() {
+        const qIdx = this.room.currentQIndex;
+        const q = this.room.questions[qIdx];
+        const myAns = this.getMyAnswer(qIdx);
+
+        if (myAns) {
+          return `
+            <div class="max-w-md mx-auto py-10 anim-pop">
+              <div class="stamp-card p-8 text-center space-y-3">
+                <div class="text-5xl">✅</div>
+                <h2 class="text-2xl font-extrabold text-espresso-900">${this.bi('ส่งคำตอบแล้ว! รอลุ้นผล...', 'Answer Locked!')}</h2>
+                <div class="text-2xl font-black text-crimson-600">⏳ <span id="live-timer-num">${this.timeLeft}</span>s</div>
+              </div>
+            </div>`;
+        }
+
+        return `
+          <div class="max-w-lg mx-auto space-y-3.5 anim-pop">
+            <div class="flex items-center justify-between gap-2 text-parchment-100">
+              <span class="text-xs font-bold">Q ${qIdx + 1}/${this.room.questions.length} ${q.doublePoints ? '• ⚡ x2' : ''}</span>
+              <span class="px-3 py-1 rounded-full bg-crimson-600 font-black text-base"><span id="live-timer-num">${this.timeLeft}</span>s</span>
+            </div>
+
+            <div class="w-full h-2 rounded-full bg-espresso-950 overflow-hidden">
+              <div id="live-timer-bar" class="h-full bg-gold-400 transition-all duration-200" style="width:100%"></div>
+            </div>
+
+            <div class="stamp-card p-4 text-center">
+              <div class="font-bold text-base sm:text-lg text-espresso-900 leading-snug">${this.bi(q.question_th, q.question_en)}</div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${q.choices.map((ch, idx) => `
+                <button onclick="app.submitAnswer(${idx})"
+                  class="choice-card choice-${idx} p-4 sm:p-5 text-left flex items-center gap-3.5 min-h-[78px] text-parchment-50">
+                  <span class="w-10 h-10 rounded-xl bg-black/25 flex items-center justify-center font-black text-lg shrink-0">${CHOICE_SHAPES[idx]}</span>
+                  <div class="font-bold text-base leading-snug">${this.bi(ch.th, ch.en)}</div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      },
+
+      renderPlayerReveal() {
+        const qIdx = this.room.currentQIndex;
+        const q = this.room.questions[qIdx];
+        const myAns = this.getMyAnswer(qIdx);
+        const me = this.getMyTeam();
+        const ok = myAns && myAns.isCorrect;
+
+        return `
+          <div class="max-w-md mx-auto py-8 anim-pop">
+            <div class="stamp-scallop p-8 text-center space-y-4">
+              <div class="text-6xl">${ok ? '✅' : '❌'}</div>
+              <h2 class="text-2xl font-extrabold ${ok ? 'text-forest-600' : 'text-crimson-600'}">
+                ${ok ? this.bi('ถูกต้อง!', 'Correct!') : this.bi('ผิด! สู้ข้อต่อไปนะ', 'Incorrect!')}
+              </h2>
+              ${ok ? `
+                <div class="inline-block px-5 py-1.5 rounded-full bg-gold-300 text-espresso-900 font-black text-2xl">
+                  +${(myAns.points || 0).toLocaleString()}
+                </div>
+                ${(me?.streak || 0) >= 2 ? `<div class="text-sm font-extrabold text-crimson-600">🔥 Streak x${me.streak}!</div>` : ''}
+              ` : `
+                <div class="p-3 rounded-xl bg-parchment-200 text-espresso-900 text-sm">
+                  <div class="text-xs font-bold opacity-70 mb-1">${this.bi('คำตอบที่ถูก', 'Correct Answer', true)}</div>
+                  <div class="font-extrabold">${this.bi(q.choices[q.correctIndex].th, q.choices[q.correctIndex].en)}</div>
+                </div>
+              `}
+              <div class="pt-3 border-t border-dashed border-espresso-700/25 flex justify-around text-sm font-bold text-espresso-800">
+                <div>${this.bi('คะแนนรวม', 'Score', true)}: <span class="text-crimson-600">${(me?.score || 0).toLocaleString()}</span></div>
+                <div>#${this.getMyRank()}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      },
+
+      renderPodium(isHost) {
+        const top3 = [this.teams[1], this.teams[0], this.teams[2]];
+        return `
+          <div class="max-w-4xl mx-auto space-y-6 anim-pop text-center">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-widest text-gold-300">26 December 2026 • ECON PERFORMANCE</div>
+              <h2 class="font-magic font-black text-3xl sm:text-5xl text-gold-300 mt-1">FINAL PODIUM</h2>
+            </div>
+
+            <div class="grid grid-cols-3 items-end gap-2 sm:gap-5 max-w-2xl mx-auto pt-4">
+              ${top3.map((t, idx) => {
+                const rank = idx === 1 ? 1 : idx === 0 ? 2 : 3;
+                const hCls = rank === 1 ? 'h-44 sm:h-52' : rank === 2 ? 'h-32 sm:h-40' : 'h-24 sm:h-32';
+                const badge = rank === 1 ? '👑' : rank === 2 ? '🥈' : '🥉';
+                if (!t) return `<div></div>`;
+                return `
+                  <div class="flex flex-col items-center">
+                    <div class="text-4xl sm:text-5xl mb-1">${t.avatar}</div>
+                    <div class="font-bold text-parchment-100 text-xs sm:text-base truncate max-w-full px-1">${esc(t.name)}</div>
+                    <div class="text-gold-300 font-bold text-xs sm:text-sm mb-2">${(t.score || 0).toLocaleString()}</div>
+                    <div class="w-full ${hCls} rounded-t-2xl stamp-card flex flex-col items-center justify-start pt-4">
+                      <span class="text-3xl">${badge}</span>
+                      <span class="font-black text-2xl text-espresso-900 mt-1">#${rank}</span>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="stamp-card p-5 max-w-2xl mx-auto text-left space-y-2">
+              <div class="text-xs font-bold uppercase text-espresso-700 mb-2">All Standings (${this.teams.length})</div>
+              ${this.teams.map((t, i) => `
+                <div class="flex justify-between items-center text-sm font-bold text-espresso-900 py-1 border-b border-parchment-200 last:border-0">
+                  <span>#${i + 1} ${t.avatar} ${esc(t.name)}</span>
+                  <span>${(t.score || 0).toLocaleString()} pts</span>
+                </div>
+              `).join('')}
+            </div>
+
+            ${isHost ? `
+              <div class="flex flex-wrap justify-center gap-3">
+                <button onclick="app.hostPlayAgain()" class="px-7 py-3.5 rounded-full btn-gold font-extrabold text-base">
+                  🔄 ${this.bi('เล่นรอบใหม่', 'Play Again', true)}
+                </button>
+                <button onclick="app.backToStudio()" class="px-8 py-3.5 rounded-full btn-crimson font-extrabold text-base">
+                  🚂 ${this.bi('กลับไปหน้า Studio', 'Back to Studio', true)}
+                </button>
+              </div>
+            ` : `
+              <div class="stamp-scallop p-6 max-w-sm mx-auto text-center space-y-2 text-espresso-900">
+                <div class="text-[10px] font-bold tracking-widest uppercase text-crimson-600">🎟️ SOUVENIR BOARDING PASS</div>
+                <div class="font-magic font-bold text-sm text-espresso-900">ECON PERFORMANCE</div>
+                <div class="font-serif italic text-xs text-espresso-700">9¾ End of the F.Line • 26 Dec 2026</div>
+                <div class="text-5xl py-1">${this.myAvatar}</div>
+                <div class="text-xl font-extrabold">${esc(this.myTeamName)}</div>
+                <div class="pt-2 border-t border-dashed border-gold-600/50 flex justify-around text-sm font-extrabold">
+                  <span>RANK #${this.getMyRank()}</span>
+                  <span class="text-crimson-600">${(this.getMyTeam()?.score || 0).toLocaleString()} PTS</span>
+                </div>
+                <div class="text-[11px] text-espresso-700 pt-1">📸 แคปหน้าจอลง IG Story ได้เลย! / Screenshot for IG Story!</div>
+              </div>
+            `}
+          </div>
+        `;
+      }
+    };
+
+    // JSON Import Listener
+    document.getElementById('json-import-input').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!Array.isArray(parsed.questions)) throw new Error('Invalid');
+          app.quiz = parsed;
+          app.editIdx = 0;
+          app.render();
+          toast('Imported JSON 📦');
+        } catch (err) {
+          toast('Invalid JSON file', 'error');
+        }
+      };
+      r.readAsText(f);
+      e.target.value = '';
+    });
+
+    window.app = app;
+    window.onload = () => {
+      app.initStartup();
+    };
+  </script>
+</body>
+</html>
